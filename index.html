@@ -203,6 +203,7 @@ body,h1,#full h2{font-family:RF,Roboto,sans-serif}
 .bento .cd{width:124px}.bento .cd .cv{width:124px;height:124px;clip-path:none;border-radius:20px}
 .bento .cd:first-child{grid-row:span 2;width:240px}.bento .cd:first-child .cv{width:240px;height:302px;border-radius:32px}
 </style>
+<style>#dlb,#dlo{display:none!important}</style>
 </head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
@@ -838,12 +839,21 @@ window.backP=p=>{if(!full.classList.contains('open'))return;full.style.transitio
 const SYL=/[^аеёиоуыэюяaeiouy\s]*[аеёиоуыэюяaeiouy]+(?:[^аеёиоуыэюяaeiouy\s]+(?=\s|$))?\s*|\S+\s*/gi,
 synth=(x,i,a)=>{if(x.w)return;const p=x.s.match(SYL)||[x.s],len=p.join('').length,all=Math.min((a[i+1]?a[i+1].t:x.t+4)-x.t,p.length*.42)||1;let t=x.t;x.w=p.map(s=>{const d=all*s.length/len,o={t,d,s};t+=d;return o})},
 lf0=lyFetch;
-lyFetch=async t=>{if(LY[t.id]!==undefined)return LY[t.id];const{a,n}=lyQ(t);
- if(a&&n)for(const h of['lyricsplus.binimum.org','lyricsplus.atomix.one','lyricsplus.prjktla.workers.dev']){
-  try{const j=await Promise.race([jget('https://'+h+'/v2/lyrics/get?title='+enc(n)+'&artist='+enc(a)+'&duration='+Math.round(t.dur)),new Promise((_,no)=>setTimeout(no,5000))]);
-   const sync=(j.lyrics||[]).filter(l=>l.text).map(l=>({t:l.time/1000,s:l.text,w:l.syllabus&&l.syllabus.some(y=>y.duration)?l.syllabus.map(y=>({t:y.time/1000,d:y.duration/1000,s:y.text})):null}));
-   if(!sync.length||!sync.some(l=>l.t))continue;sync.forEach(synth);return LY[t.id]={sync,plain:'',src:'LyricsPlus'}}catch(e){}}
- const r=await lf0(t);if(r&&r.sync)r.sync.forEach(synth);return r};
+// тексты: сначала VK, параллельно LyricsPlus и LRCLIB, чтобы зависший сервер не задерживал остальные
+lyFetch=async t=>{if(LY[t.id])return LY[t.id];const{a,n}=lyQ(t),wait=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms,null))]).catch(()=>null);
+ const own=await wait((async()=>{if(!O[t.id])return null;const l=(await vk('audio.getLyrics',{audio_id:O[t.id]+'_'+t.id})).lyrics;
+  if(l.timestamps){const sync=l.timestamps.map(x=>({t:x.begin/1000,s:x.line||''}));sync.forEach(synth);return{sync,plain:'',src:'VK'}}
+  return l.text?{sync:null,plain:l.text.join('\n'),src:'VK'}:null})(),4000);
+ if(own&&own.sync)return LY[t.id]=own;
+ const base=wait(lf0(t),15000);
+ const plus=a&&n?await wait(Promise.any(['lyricsplus.binimum.org','lyricsplus.atomix.one','lyricsplus.prjktla.workers.dev'].map(async h=>{
+  const q=await jget('https://'+h+'/v2/lyrics/get?title='+enc(n)+'&artist='+enc(a)+'&duration='+Math.round(t.dur));
+  const sync=(q.lyrics||[]).filter(l=>l.text).map(l=>({t:l.time/1000,s:l.text,w:l.syllabus&&l.syllabus.some(y=>y.duration)?l.syllabus.map(y=>({t:y.time/1000,d:y.duration/1000,s:y.text})):null}));
+  if(!sync.some(l=>l.t))throw 0;sync.forEach(synth);return{sync,plain:'',src:'LyricsPlus'}})),2500):null;
+ let r=plus||await base;if(r&&r.sync)r.sync.forEach(synth);r=(r&&r.sync?r:own||r)||null;
+ if(plus)base.then(()=>LY[t.id]=r);if(r)LY[t.id]=r;else delete LY[t.id];return r};
+// скачивания в VK-версии нет
+dl=async()=>toast('В VK-версии скачивания нет');
 (function fill(){requestAnimationFrame(fill);if(!lyo||!lyT||!full.classList.contains('open'))return;lyTick();
  const c=au.currentTime;ly.querySelectorAll('p.on span').forEach(e=>e.style.setProperty('--f',Math.min(100,Math.max(0,(c-e.dataset.s)/(e.dataset.d||.01)*100))+'%'))})();
 
