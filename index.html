@@ -1,0 +1,860 @@
+<!DOCTYPE html><html lang="ru" data-th="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121016"><title>MD3VKPlayer</title>
+<style>
+:root{--h:265;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--hh:120px;--gl:hsl(var(--h) 14% 20%/.58);--gl2:hsl(var(--h) 14% 13%/.86);color-scheme:dark;--sp:cubic-bezier(.34,1.56,.64,1);--pri:hsl(var(--h) 85% 80%);--onpri:hsl(var(--h) 60% 17%);--pc:hsl(var(--h) 38% 27%);--onpc:hsl(var(--h) 90% 90%);--bg:hsl(var(--h) 16% 8%);--s2:hsl(var(--h) 14% 14%);--s3:hsl(var(--h) 14% 20%);--on:hsl(var(--h) 20% 91%);--ov:hsl(var(--h) 12% 72%);--ol:hsl(var(--h) 8% 42%)}
+[data-th=amoled]{--bg:#000;--s2:hsl(var(--h) 10% 8%);--s3:hsl(var(--h) 10% 14%)}
+[data-th=light]{color-scheme:light;--pri:hsl(var(--h) 55% 40%);--onpri:#fff;--pc:hsl(var(--h) 70% 90%);--onpc:hsl(var(--h) 60% 15%);--bg:hsl(var(--h) 30% 97%);--s2:hsl(var(--h) 25% 93%);--s3:hsl(var(--h) 25% 88%);--on:hsl(var(--h) 20% 12%);--ov:hsl(var(--h) 10% 35%);--ol:hsl(var(--h) 10% 65%)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--on);font:16px/1.4 Roboto,"Google Sans",system-ui,sans-serif;overflow:hidden;transition:background-color .6s}
+svg{width:24px;height:24px;fill:currentColor;flex:none}
+button,a{font:inherit;color:inherit;border:0;background:none;text-decoration:none;transition:transform .3s var(--sp)}
+button:active,a:active{transform:scale(.88)}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+@keyframes in{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes pop{from{transform:scale(.7) rotate(-8deg);opacity:.3}}
+@keyframes q{to{height:16px}}
+header{padding:calc(var(--sat) + 4px) 16px 4px}
+.bar{display:flex;align-items:center;justify-content:space-between;height:64px}
+.bar span{font-size:14px;color:var(--ov)}
+h1{font:700 34px/40px Roboto,sans-serif;letter-spacing:-.5px}
+.ib{width:48px;height:48px;border-radius:24px;display:grid;place-items:center}
+#sb{display:flex;align-items:center;gap:12px;height:56px;border-radius:28px;background:var(--s3);padding:0 20px;color:var(--ov);animation:in .4s var(--sp)}
+#q{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--on);font:inherit}
+main{flex:1;overflow-y:auto;padding:8px 0 210px}
+.it{position:relative;margin:2px 8px;border-radius:24px;overflow:hidden;touch-action:pan-y;animation:in .45s var(--sp) both;animation-delay:calc(var(--i)*35ms)}
+.rw{position:relative;display:flex;align-items:center;gap:14px;padding:8px 16px 8px 8px;background:var(--bg);transition:transform .45s var(--sp),background-color .3s}
+.it.on .rw{background:var(--pc);color:var(--onpc)}
+.sw{position:absolute;inset:0;display:flex;align-items:center;padding:0 24px}
+.sr{background:var(--pc);color:var(--onpc)}
+.sl{background:var(--pri);color:var(--onpri);justify-content:flex-end}
+.cv{position:relative;flex:none;width:56px;height:56px;display:grid;place-items:center;font-weight:700;font-size:22px;background:linear-gradient(135deg,hsl(var(--h) 45% 34%),hsl(calc(var(--h) + 45) 45% 22%));color:hsl(var(--h) 80% 90%);transition:clip-path .7s var(--sp)}
+.cv>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:grid;place-items:center}
+.spin,.spin>*{animation:sp 28s linear infinite paused}
+.spin>*{inset:-21%;width:142%;height:142%;animation-direction:reverse}
+.playing .spin,.playing .spin>*{animation-play-state:running}
+.tx{flex:1;min-width:0}
+.tx b,.tx span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx b{font-weight:600}.tx span{font-size:14px;color:var(--ov)}.on .tx span{color:inherit;opacity:.75}
+small{font-size:12px;color:var(--ov)}.on small{color:inherit}
+.eq{display:none;align-items:flex-end;gap:2px;height:16px}.on .eq{display:flex}
+.eq u{width:3px;height:4px;border-radius:2px;background:currentColor;animation:q .8s ease-in-out infinite alternate paused}
+.playing .eq u{animation-play-state:running}.eq u:nth-child(2){animation-delay:-.3s}.eq u:nth-child(3){animation-delay:-.55s}
+.em{text-align:center;color:var(--ov);padding:56px 24px}
+.ld{width:56px;height:56px;margin:72px auto;background:var(--pri);transition:clip-path .8s var(--sp);animation:sp 3s linear infinite}
+#dock{position:fixed;left:12px;right:12px;bottom:calc(var(--sab) + 12px);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;z-index:3}
+#dock>*{pointer-events:auto}
+#mini{width:100%;position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 10px;border-radius:40px;background:var(--s3);touch-action:none;box-shadow:0 4px 24px #0005;transition:transform .5s var(--sp),background-color .6s;animation:in .5s var(--sp)}
+#mini .cv{width:52px;height:52px;font-size:20px}
+.pg{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--pri)}
+.fl{background:var(--pri);color:var(--onpri)}
+#mplay{transition:transform .3s var(--sp),border-radius .5s var(--sp)}.playing #mplay{border-radius:16px}
+#nav{display:flex;gap:4px;padding:6px;border-radius:32px;background:var(--s3);box-shadow:0 4px 24px #0005}
+.nv{display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border-radius:24px;color:var(--ov);font-weight:600;font-size:14px;transition:background-color .3s,padding .45s var(--sp),color .3s,transform .3s var(--sp)}
+.nv i{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;font-style:normal;transition:max-width .45s var(--sp),opacity .3s}
+.nv.on{background:var(--pc);color:var(--onpc);padding:0 20px}.nv.on i{max-width:96px;opacity:1}
+#full{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;padding:calc(var(--sat) + 8px) 24px calc(var(--sab) + 24px);background:var(--bg);transform:translateY(105%);transition:transform .55s cubic-bezier(.2,0,0,1),background-color .6s}
+#full.open{transform:none}
+#ftop{touch-action:none}
+#cw{width:min(100%,38vh);margin:8px auto 20px;transition:transform .5s var(--sp)}
+#cw.pop{animation:pop .6s var(--sp)}
+.art{width:100%;height:auto;aspect-ratio:1;font-size:96px}
+#full h2{font:700 26px/32px Roboto,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#full p{color:var(--ov)}
+.acts{display:flex;gap:4px;margin-top:12px}
+.acts .ib{opacity:.6}.acts .on{opacity:1;color:var(--pri)}.acts .dim{opacity:.25}
+#wf{display:flex;align-items:center;gap:3px;height:64px;margin:16px 0 4px;touch-action:none}
+#wf i{flex:1;border-radius:3px;background:var(--s3);min-height:4px;transition:height .4s var(--sp),background-color .2s}#wf i.d{background:var(--pri)}
+.tm{display:flex;justify-content:space-between;font-size:12px;color:var(--ov)}
+.ctl{display:flex;align-items:center;justify-content:space-between;margin-top:auto}
+.ctl .ib.on{color:var(--pri)}
+.pp{width:104px;height:72px;border-radius:36px;display:grid;place-items:center;background:var(--pri);color:var(--onpri);transition:transform .3s var(--sp),border-radius .5s var(--sp)}
+.playing .pp{border-radius:24px}.pp svg{width:36px;height:36px}
+#scrim{position:fixed;inset:0;z-index:7;background:#0009;opacity:0;pointer-events:none;transition:opacity .3s}
+#cfg{position:fixed;left:0;right:0;bottom:0;z-index:8;max-height:88%;overflow-y:auto;padding:24px 20px calc(var(--sab) + 24px);border-radius:32px 32px 0 0;background:var(--s2);transform:translateY(105%);transition:transform .5s cubic-bezier(.2,0,0,1),background-color .6s}
+.co #cfg{transform:none}.co #scrim{opacity:1;pointer-events:auto}
+#cfg h3{font:700 24px/32px Roboto,sans-serif}
+.lb{font-size:14px;font-weight:500;color:var(--ov);margin:16px 0 8px}
+.ch{padding:8px 16px;border-radius:16px;border:1px solid var(--ol);font-size:14px;margin:0 6px 8px 0;transition:background-color .3s,border-radius .4s var(--sp),transform .3s var(--sp)}
+.ch.on{background:var(--pc);color:var(--onpc);border-color:transparent;border-radius:8px}
+.sw2{width:40px;height:40px;border-radius:50%;margin:0 8px 8px 0;vertical-align:middle;background:hsl(var(--c) 70% 60%);transition:border-radius .4s var(--sp),transform .3s var(--sp)}
+.sw2.on{border-radius:12px;box-shadow:0 0 0 3px var(--s2),0 0 0 5px var(--pri)}
+.cidr{display:flex;gap:8px;align-items:center}
+#cidi{flex:1;min-width:0;padding:12px 16px;border-radius:16px;border:1px solid var(--ol);background:none;color:var(--on);font:13px monospace;outline:0}
+#cidi:focus{border-color:var(--pri)}
+.tb{padding:10px 14px;border-radius:20px;font-weight:600;font-size:14px;color:var(--pri)}
+.fn{font-size:12px;color:var(--ov);margin-top:16px}
+#snack{position:fixed;left:16px;right:16px;bottom:calc(var(--sab) + 170px);z-index:9;padding:14px 20px;border-radius:16px;background:var(--on);color:var(--bg);font-size:14px;opacity:0;transform:translateY(12px) scale(.96);transition:opacity .25s,transform .4s var(--sp);pointer-events:none}
+#snack.s{opacity:1;transform:none}
+
+[data-th=amoled]{--gl:hsl(var(--h) 10% 12%/.55);--gl2:hsl(var(--h) 10% 8%/.88)}
+[data-th=light]{--gl:hsl(var(--h) 25% 92%/.62);--gl2:hsl(var(--h) 25% 96%/.88)}
+header{position:fixed;top:0;left:0;right:0;z-index:4;background:linear-gradient(var(--bg) 40%,transparent);transition:background-color .3s}
+.sc header{background:var(--gl);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5)}
+h1{transition:font-size .35s var(--sp),line-height .35s var(--sp)}
+.sc h1{font-size:24px;line-height:32px}
+main{padding:var(--hh) 0 calc(var(--sab) + 190px)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar,.car::-webkit-scrollbar{display:none}
+.fc{flex:none;padding:8px 16px;border-radius:12px;border:1px solid var(--ol);font-size:14px;font-weight:500;transition:background-color .3s,border-radius .4s var(--sp),transform .3s var(--sp)}
+.fc.on{background:var(--pc);color:var(--onpc);border-color:transparent;border-radius:20px}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:20px 12px 8px 20px}
+.sh h2{font:700 20px/28px Roboto,sans-serif}
+.car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 8px;scrollbar-width:none}
+.cd{flex:none;width:148px;scroll-snap-align:start;animation:in .5s var(--sp) both}
+.cd .cv{width:148px;height:148px;font-size:48px;margin-bottom:8px}
+.cd b,.cd span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd b{font-weight:600;font-size:14px}.cd span{font-size:13px;color:var(--ov)}
+.cd:active{transform:scale(.95)}
+#mini,#nav{background:var(--gl);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5)}
+.nv.on i{max-width:130px}
+#scrim{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#cfg{background:var(--gl2);-webkit-backdrop-filter:blur(32px);backdrop-filter:blur(32px)}
+.hd{display:block;width:32px;height:4px;border-radius:2px;background:var(--ol);margin:-12px auto 16px}
+#full{overflow:hidden;isolation:isolate}
+#fbg{position:absolute;inset:-15%;z-index:-1;background:center/cover;filter:blur(48px) saturate(1.5);opacity:.5}
+.acc{display:flex;align-items:center;gap:14px;padding:14px;margin:16px 0 4px;border-radius:28px;background:var(--pc);color:var(--onpc)}
+.acc .cv{width:48px;height:48px;font-size:20px}
+.acc .tx span{color:inherit;opacity:.75}
+.lgb{background:var(--pri);color:var(--onpri);padding:10px 18px;border-radius:20px;font-weight:600;font-size:14px}
+.seg{display:flex;border:1px solid var(--ol);border-radius:20px;overflow:hidden}
+.seg button{flex:1;padding:10px 0;font-size:14px;font-weight:500;border-right:1px solid var(--ol);transition:background-color .3s}
+.seg button:last-child{border:0}.seg button.on{background:var(--pc);color:var(--onpc)}
+.row{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+.swt{position:relative;flex:none;width:52px;height:32px;border-radius:16px;border:2px solid var(--ol);transition:background-color .3s,border-color .3s,transform .3s var(--sp)}
+.swt i{position:absolute;top:6px;left:6px;width:16px;height:16px;border-radius:50%;background:var(--ol);transition:all .35s var(--sp)}
+.swt.on{background:var(--pri);border-color:var(--pri)}
+.swt.on i{left:22px;top:2px;width:24px;height:24px;background:var(--onpri)}
+[data-bl="0"]{--gl:var(--s3);--gl2:var(--s2)}
+[data-bl="0"] *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+.ib,.pp{flex:none}
+.pp{width:88px;height:88px;border-radius:44px}
+.playing .pp{border-radius:30px}
+#mplay{width:52px;height:52px;border-radius:26px}.playing #mplay{border-radius:18px}
+#full{clip-path:inset(0 round 0);opacity:0;pointer-events:none;transform:none;transition:clip-path .5s cubic-bezier(.2,0,0,1),opacity .25s .2s,transform .5s cubic-bezier(.2,0,0,1),background-color .6s}
+#full.open{opacity:1;pointer-events:auto;transition:clip-path .5s cubic-bezier(.2,0,0,1),opacity .2s,transform .5s cubic-bezier(.2,0,0,1),background-color .6s}
+#chd{touch-action:none;margin:-12px 0 0;padding:12px 0 4px}
+#chd .hd{margin:0 auto 16px}
+#ly{display:none;position:relative;flex:1;min-height:0;overflow-y:auto;margin:4px -8px 8px;padding:8px;scrollbar-width:none;animation:in .4s var(--sp)}
+#ly::-webkit-scrollbar{display:none}
+.lyo #cw{display:none}.lyo #ly{display:block}
+#ly p{font:700 24px/32px Roboto,sans-serif;color:var(--ov);opacity:.5;margin:0 0 14px;transform-origin:left;transition:opacity .3s,color .3s,transform .4s var(--sp)}
+#ly p[data-t]{cursor:pointer}
+#ly p.on{color:var(--on);opacity:1;transform:scale(1.04)}
+#ly.pn p{font:500 18px/28px Roboto,sans-serif;opacity:.9;color:var(--on);margin:0 0 4px}
+#ly small{display:block;margin-top:16px}
+.di{width:16px;height:16px;opacity:.55;margin-right:-6px}
+
+#full{clip-path:none;border-radius:28px 28px 0 0;box-shadow:0 -30px 80px rgba(0,0,0,.5);transform:translateY(var(--off,100vh));opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.4,0,.2,1),opacity .2s .1s linear,border-radius .3s,background-color .6s}
+#full.open{transform:none;opacity:1;pointer-events:auto;border-radius:0;transition:transform .34s cubic-bezier(.2,0,0,1),opacity .12s linear,border-radius .34s,background-color .6s}
+#mini::before{content:'';position:absolute;top:4px;left:50%;width:32px;height:3px;margin-left:-16px;border-radius:2px;background:var(--ov);opacity:.45}
+@media (prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}
+#bs{position:fixed;left:0;right:0;bottom:0;z-index:8;max-height:80%;display:flex;flex-direction:column;padding:12px 8px calc(var(--sab) + 16px);border-radius:32px 32px 0 0;background:var(--gl2);-webkit-backdrop-filter:blur(32px);backdrop-filter:blur(32px);transform:translateY(105%);transition:transform .5s cubic-bezier(.2,0,0,1)}
+.bo #bs{transform:none}.bo #scrim{opacity:1;pointer-events:auto}
+#bs h3{font:700 20px/28px Roboto,sans-serif;padding:4px 16px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bsl{overflow-y:auto;overscroll-behavior:contain}
+.mi{display:flex;align-items:center;gap:16px;width:100%;padding:14px 16px;border-radius:20px;text-align:left}.mi:active{background:var(--pc)}.mi svg{color:var(--ov)}.mi.on svg{color:var(--pri)}
+.qr{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:20px;touch-action:pan-y;transition:transform .25s var(--sp)}.qr.on{background:var(--pc);color:var(--onpc)}.qr .cv{width:44px;height:44px;font-size:18px}
+.qr.dg{transition:none;z-index:2;position:relative;background:var(--s3);box-shadow:0 6px 20px #0006}.dh{touch-action:none;opacity:.6}
+
+/* v2.1.1: шторка двигается только transform/opacity (без анимации радиуса, больших теней и blur-фильтров) */
+#full{overflow:visible;contain:layout style;will-change:transform,opacity;box-shadow:none;border-radius:28px 28px 0 0;transition:transform .36s cubic-bezier(.3,0,.5,1),opacity .2s .14s linear}
+#full.open{border-radius:28px 28px 0 0;transition:transform .34s cubic-bezier(.2,0,0,1),opacity .1s linear}
+#full.open.set{border-radius:0}
+#full::before{content:'';position:absolute;left:0;right:0;top:-36px;height:36px;background:linear-gradient(transparent,rgba(0,0,0,.42));pointer-events:none}
+#fbg{inset:0;border-radius:inherit;filter:none;opacity:.5}
+#fcv,#fcv>*{animation-play-state:paused!important}
+.playing #full.open #fcv,.playing #full.open #fcv>*{animation-play-state:running!important}
+#scrim{-webkit-backdrop-filter:none;backdrop-filter:none}
+.co #scrim,.bo #scrim{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* как у VKX: при раскрытии капсула с навигацией уезжают, при сворачивании мини-плеер «оседает» сверху вниз, навигация подъезжает снизу */
+#nav{transition:transform .46s cubic-bezier(.2,0,0,1)}
+#dock.lifted #mini{transform:translateY(-56px);transition:transform .22s cubic-bezier(.4,0,1,1)}
+#dock.lifted #nav{transform:translateY(14px);transition:transform .22s cubic-bezier(.4,0,1,1)}
+#dock.unl #mini,#dock.unl #nav{transition:transform .46s cubic-bezier(.2,0,0,1) .1s}
+.dg{font:11px/1.4 monospace;white-space:pre-wrap;color:var(--ov);margin:4px 0 0}.dg:empty{display:none}
+</style><style>
+@font-face{font-family:RF;src:url(rf-latin.woff2);font-weight:100 1000;font-stretch:25% 151%;unicode-range:U+0000-024F,U+2000-206F}
+@font-face{font-family:RF;src:url(rf-cyrillic.woff2);font-weight:100 1000;font-stretch:25% 151%;unicode-range:U+0400-052F}
+body,h1,#full h2{font-family:RF,Roboto,sans-serif}
+#full h2.vf{animation:vf .7s var(--sp)}@keyframes vf{from{font-weight:200;font-stretch:75%}}
+.ctl .ib{transition:transform .3s var(--sp),border-radius .4s var(--sp)}.ctl:has(.pp:active) .ib{transform:scale(.84)}
+#pv:active,#nx:active{border-radius:14px;transform:scaleX(1.18)}
+.buf #pp{animation:bm 1.4s var(--sp) infinite}@keyframes bm{33%{border-radius:14px;rotate:8deg}66%{border-radius:44px 14px;rotate:-8deg}}
+</style>
+<style>#ly p.on span{background:linear-gradient(90deg,var(--on) var(--f,0%),var(--ol) var(--f,0%));-webkit-background-clip:text;background-clip:text;color:transparent}</style>
+<style>
+.bgx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;border-radius:inherit}#full>.bgx{position:absolute}
+.bgx i{position:absolute;width:75vw;height:75vw;left:-20vw;top:4%;background:var(--pri);opacity:.14;animation:drift 26s ease-in-out infinite alternate paused}
+.bgx i:nth-child(2){left:45vw;top:38%;animation-duration:34s}.bgx i:nth-child(3){left:5vw;top:72%;animation-duration:42s}
+.pl-on .bgx i{animation-play-state:running}@keyframes drift{to{translate:18vw 10vh;rotate:140deg;scale:1.2}}
+[data-bg=off] .bgx,[data-bg=pic] .bgx i{display:none}
+[data-bg=blobs] .bgx i{clip-path:none;border-radius:50%;filter:blur(60px);opacity:.32}
+[data-bg=pic] .bgx{background:var(--img) center/cover}[data-bg=pic] .bgx::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.62}
+.sh h2{font-size:24px;font-weight:800;font-stretch:115%}
+.hero .cd{width:68vw;max-width:300px}.hero .cd:nth-child(even){width:42vw;max-width:190px}
+.hero .cd .cv{width:100%;height:220px;clip-path:none;border-radius:32px}
+.car.bento{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-auto-columns:max-content}
+.bento .cd{width:124px}.bento .cd .cv{width:124px;height:124px;clip-path:none;border-radius:20px}
+.bento .cd:first-child{grid-row:span 2;width:240px}.bento .cd:first-child .cv{width:240px;height:302px;border-radius:32px}
+</style>
+</head><body>
+<svg style="position:absolute;width:0;height:0"><defs>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></symbol>
+<symbol id="i-shuf" viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></symbol>
+<symbol id="i-rep" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></symbol>
+<symbol id="i-rep1" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></symbol>
+<symbol id="i-srch" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+<symbol id="i-top" viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 00-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></symbol>
+<symbol id="i-ai" viewBox="0 0 24 24"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></symbol>
+<symbol id="i-ly" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></symbol>
+<symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></symbol>
+<symbol id="i-q" viewBox="0 0 24 24"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></symbol>
+<symbol id="i-zz" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+<symbol id="i-dh" viewBox="0 0 24 24"><path d="M20 9H4v2h16V9zM4 15h16v-2H4v2z"/></symbol>
+<symbol id="i-sh" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></symbol>
+</defs></svg>
+
+<header><div class="bar"><h1 id="ttl">Рекомендации</h1><button class="ib" id="cfgb" aria-label="Оформление"><svg><use href="#i-tune"/></svg></button></div>
+<label id="sb" hidden><svg><use href="#i-srch"/></svg><input id="q" type="search" placeholder="Поиск на VK" enterkeyhint="search"></label><div class="chips" id="gen"></div><div class="chips" id="sf" hidden><button class="fc" id="dlo">Можно скачать</button></div><div class="chips" id="lbc" hidden></div></header>
+<main id="lst"></main>
+
+<div id="dock">
+<div id="mini" hidden><div class="pg" id="mp"></div><div class="cv spin" id="mcv"></div><div class="tx"><b id="mt"></b><span id="ma"></span></div><button class="ib fl pl" id="mplay" aria-label="Пуск"><svg><use href="#i-play"/></svg></button><button class="ib" id="mnext" aria-label="Следующий"><svg><use href="#i-next"/></svg></button></div>
+<nav id="nav"><button class="nv on" data-t="top"><svg><use href="#i-ai"/></svg><i>Рекомендации</i></button><button class="nv" data-t="srch"><svg><use href="#i-srch"/></svg><i>Поиск</i></button><button class="nv" data-t="fav"><svg><use href="#i-heart"/></svg><i>Библиотека</i></button></nav>
+</div>
+
+<section id="full"><div id="fbg"></div><div id="ftop"><div class="bar"><button class="ib" id="cl" aria-label="Свернуть"><svg><use href="#i-down"/></svg></button><span>Сейчас играет</span><i style="width:48px"></i></div>
+<div id="cw"><div class="cv spin art" id="fcv"></div></div></div>
+<div id="ly"></div>
+<h2 id="ft"></h2><p id="fa"></p>
+<div class="acts"><button class="ib" id="favb" aria-label="В избранное"><svg><use href="#i-heart"/></svg></button><button class="ib" id="dlb" aria-label="Скачать"><svg><use href="#i-dl"/></svg></button><button class="ib" id="lyb" aria-label="Текст песни"><svg><use href="#i-ly"/></svg></button><a id="lnk" hidden></a><button class="ib" id="qb" aria-label="Очередь"><svg><use href="#i-q"/></svg></button><button class="ib" id="zb" aria-label="Таймер сна"><svg><use href="#i-zz"/></svg></button><button class="ib" id="mb" aria-label="Ещё"><svg><use href="#i-more"/></svg></button></div>
+<div id="wf"></div><div class="tm"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+<div class="ctl"><button class="ib" id="shf" aria-label="Перемешать"><svg><use href="#i-shuf"/></svg></button><button class="ib" id="pv" aria-label="Назад"><svg><use href="#i-prev"/></svg></button><button class="pp pl" id="pp" aria-label="Пуск"><svg><use href="#i-play"/></svg></button><button class="ib" id="nx" aria-label="Вперёд"><svg><use href="#i-next"/></svg></button><button class="ib" id="rpt" aria-label="Повтор"><svg><use href="#i-rep"/></svg></button></div></section>
+
+<div id="scrim"></div>
+<div id="cfg"><div id="chd"><i class="hd"></i><h3>Настройки</h3></div>
+<div class="acc"><div class="cv s-cookie" id="aav"><span>?</span></div><div class="tx"><b id="aname">Вход не выполнен</b><span id="asub"></span></div><button class="lgb" id="lgb">Войти</button></div>
+<p class="lb">Фон</p><div class="seg"><button data-k="bg" data-v="off">Нет</button><button data-k="bg" data-v="shapes">Фигуры</button><button data-k="bg" data-v="blobs">Пятна</button><button data-k="bg" data-v="pic">Обои</button></div>
+<p class="lb">Тема</p><div class="seg"><button data-k="th" data-v="dark">Тёмная</button><button data-k="th" data-v="amoled">AMOLED</button><button data-k="th" data-v="light">Светлая</button></div>
+<p class="lb">Цвет</p><div><button class="sw2" data-k="hue" data-v="265" style="--c:265" aria-label="Цвет 265"></button><button class="sw2" data-k="hue" data-v="215" style="--c:215" aria-label="Цвет 215"></button><button class="sw2" data-k="hue" data-v="170" style="--c:170" aria-label="Цвет 170"></button><button class="sw2" data-k="hue" data-v="120" style="--c:120" aria-label="Цвет 120"></button><button class="sw2" data-k="hue" data-v="60" style="--c:60" aria-label="Цвет 60"></button><button class="sw2" data-k="hue" data-v="25" style="--c:25" aria-label="Цвет 25"></button><button class="sw2" data-k="hue" data-v="340" style="--c:340" aria-label="Цвет 340"></button><button class="sw2" data-k="hue" data-v="300" style="--c:300" aria-label="Цвет 300"></button></div>
+<div class="row"><span>Цвет из обложки</span><button class="swt" role="switch" data-k="dyn" data-v="1" aria-label="Цвет из обложки"><i></i></button></div>
+<div class="row"><span>Размытие (стекло)</span><button class="swt" role="switch" data-k="bl" data-v="1" aria-label="Размытие (стекло)"><i></i></button></div>
+<div class="row"><span>Автоплей похожих треков</span><button class="swt" role="switch" data-k="ap" data-v="1" aria-label="Автоплей похожих треков"><i></i></button></div>
+<div class="row"><span>Синхронизировать лайки</span><button class="swt" role="switch" data-k="sy" data-v="1" aria-label="Синхронизировать лайки"><i></i></button></div>
+<div class="row" id="mdr" hidden><span>Цвета Android (Material You)</span><button class="swt" role="switch" data-k="md" data-v="1" aria-label="Цвета Android"><i></i></button></div>
+<div class="row"><span>Тактильный отклик</span><button class="swt" role="switch" data-k="hp" data-v="1" aria-label="Тактильный отклик"><i></i></button></div>
+<div class="row"><div class="tx"><b>Лайки VK</b><span id="syi"></span></div><button class="tb" id="syb">Синхронизировать</button></div>
+<p class="lb">Форма обложек</p><div><button class="ch" data-k="sh" data-v="auto">Авто</button><button class="ch" data-k="sh" data-v="cookie">Куки</button><button class="ch" data-k="sh" data-v="flower">Цветок</button><button class="ch" data-k="sh" data-v="sunny">Солнце</button><button class="ch" data-k="sh" data-v="clover">Клевер</button><button class="ch" data-k="sh" data-v="burst">Взрыв</button><button class="ch" data-k="sh" data-v="squircle">Сквиркл</button><button class="ch" data-k="sh" data-v="circle">Круг</button></div>
+<p class="lb">Язык</p><div class="seg"><button data-k="lg" data-v="auto">Авто</button><button data-k="lg" data-v="ru">Русский</button><button data-k="lg" data-v="en">English</button></div>
+<p class="lb">client_id VK</p><div class="cidr"><input id="cidi" placeholder="определится сам"><button class="tb" id="cidb">Обновить</button></div>
+<p class="lb">Свой воркер (прокси)</p><div class="cidr"><input id="wki" placeholder="https://имя.workers.dev"></div><p class="dg">Только свой: он видит запросы и токен входа.</p>
+<div class="row"><span>Диагностика звука</span><button class="tb" id="dgb">Проверить</button></div><pre class="dg" id="dg"></pre>
+<p class="fn">Треки и обложки принадлежат VK и авторам. Скачать можно только то, что автор разрешил.</p></div>
+<div id="bs"><h3 id="bsh"></h3><div id="bsl"></div></div>
+<div id="snack"></div><audio id="au" preload="auto"></audio>
+<script src="./hls.min.js"></script>
+<script src="./media-session-bridge.js"></script>
+
+<script>
+const API='https://api-v2.soundcloud.com',AUTO=['cookie','flower','sunny','clover','squircle','burst'],N=40,
+SH={circle:()=>1,squircle:t=>.9/(Math.cos(t)**4+Math.sin(t)**4)**.25,cookie:t=>.9+.07*Math.cos(9*t),flower:t=>.74+.22*Math.cos(8*t),sunny:t=>{const c=Math.cos(8*t);return .84+.14*Math.sign(c)*Math.abs(c)**.6},clover:t=>.62+.36*Math.abs(Math.cos(2*t)),burst:t=>.74+.24*Math.abs(Math.cos(6*t))};
+// фигуры Material 3 Expressive: одинаковое число вершин, поэтому clip-path плавно перетекает из одной в другую
+document.head.appendChild(document.createElement('style')).textContent=Object.entries(SH).map(([k,f])=>'.s-'+k+'{clip-path:polygon('+Array.from({length:90},(_,i)=>{const t=i/90*6.2832,r=f(t)*49,a=t-1.5708;return(50+r*Math.cos(a)).toFixed(1)+'% '+(50+r*Math.sin(a)).toFixed(1)+'%'}).join(',')+')}').join('');
+
+let C=Object.assign({th:'dark',hue:25,dyn:1,bl:1,ap:1,sh:'auto',cid:'',tok:'',me:null,sy:1,st:0,md:0,hp:1,lg:'auto',v:0},JSON.parse(localStorage.kc||'{}')),F=JSON.parse(localStorage.kf||'[]'),
+Q=[],L=[],I=-1,shuf=0,rep=0,tab='top',TOP=null,sw=0,dn=0,rq=0,ptk=0,tm,snt,li=0;
+if(C.v<2){C.hue=25;C.v=2}// акцент по умолчанию под иконку
+let SYSH=null;try{const v=KodaColors.hue();if(v>=0)SYSH=v}catch(e){}// цвет системы (Material You), Android 12+
+const nativeMedia=window.KodaMediaSession||null;
+// Native MediaSession calls are isolated so a rejected plugin call cannot
+// interrupt track selection or audio playback.
+const nativeCall=(name,...args)=>{
+ try{
+  const fn=nativeMedia&&nativeMedia[name];
+  if(typeof fn!=='function')return Promise.resolve();
+  return Promise.resolve(fn.apply(nativeMedia,args)).catch(err=>{console.warn('[MediaSession]',name,err);});
+ }catch(err){console.warn('[MediaSession]',name,err);return Promise.resolve();}
+};
+let lastNativePosition=0;
+const fmt=s=>s>0&&isFinite(s)?(s/60|0)+':'+('0'+(s%60|0)).slice(-2):'0:00',
+esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),
+hue=s=>{let h=7;for(const c of s)h=h*31+c.charCodeAt(0)|0;return Math.abs(h)%360},
+hh=t=>hue(t.title+t.artist),
+shp=t=>'s-'+(C.sh=='auto'?AUTO[hh(t)%AUTO.length]:C.sh),
+cvIn=t=>'<span>'+esc((t.title||'♪')[0].toUpperCase())+'</span>'+(t.art?'<img src="'+esc(t.art)+'" onerror="this.remove()">':''),
+toast=m=>{snack.textContent=m;snack.classList.add('s');clearTimeout(snt);snt=setTimeout(()=>snack.classList.remove('s'),3200)},
+paintHue=h=>document.documentElement.style.setProperty('--h',h),
+base=()=>C.md&&SYSH!=null?SYSH:C.hue,
+theme=()=>paintHue(C.dyn&&Q[I]?hh(Q[I]):base()),
+isFav=t=>F.some(f=>f.id==t.id),
+favUI=()=>favb.classList.toggle('on',!!Q[I]&&isFav(Q[I])),
+cvc=()=>{const t=Q[I];if(!t)return;mcv.className='cv spin '+shp(t);fcv.className='cv spin art '+shp(t)},
+save=()=>localStorage.kc=JSON.stringify(C),
+okT=t=>t&&t.media&&t.media.transcodings&&t.media.transcodings.length&&t.policy!='BLOCK',
+norm=t=>({id:t.id,title:t.title||'',artist:t.user?t.user.username:'',art:(t.artwork_url||(t.user&&t.user.avatar_url)||'').replace('-large','-t500x500'),dur:(t.duration||0)/1000,dl:!!t.downloadable,ta:t.track_authorization,tc:t.media.transcodings,link:t.permalink_url,wave:t.waveform_url||'',buy:t.purchase_url||''}),
+row=(t,i)=>'<div class="it'+(Q[I]&&Q[I].id==t.id?' on':'')+'" style="--i:'+Math.min(i,12)+'" data-i="'+i+'"><div class="sw sr"><svg><use href="#i-heart"/></svg></div><div class="sw sl"><svg><use href="#i-dl"/></svg></div><div class="rw"><div class="cv '+shp(t)+'" style="--h:'+hh(t)+'">'+cvIn(t)+'</div><div class="tx"><b>'+esc(t.title)+'</b><span>'+esc(t.artist)+'</span></div><i class="eq"><u></u><u></u><u></u></i>'+(t.dl?'<svg class="di"><use href="#i-dl"/></svg>':'')+'<small>'+fmt(t.dur)+'</small></div></div>',
+mark=()=>lst.querySelectorAll('.it').forEach((e,i)=>e.classList.toggle('on',!!Q[I]&&!!L[i]&&Q[I].id==L[i].id));
+setInterval(()=>{li++;document.querySelectorAll('.ld').forEach(e=>e.className='ld s-'+Object.keys(SH)[li%7])},900);
+
+// VK API. client_id берём из данных главной страницы (apiClient), затем из JS-бандлов.
+// Если автоопределение не сработало, используем сохранённый или запасной ID.
+const DEF_CID='QhVEWrrJKvW4uSU5u5EoI0FTXYUGzy5k',
+UA={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36','Accept-Language':'en-US,en;q=0.9'},
+hdr=anon=>Object.assign({},UA,C.tok&&!anon?{Authorization:'OAuth '+C.tok}:{});
+async function detect(){
+ const home='https://soundcloud.com/',h=await(await fetch(home,{headers:UA})).text();
+ let m=h.match(/"hydratable"\s*:\s*"apiClient"\s*,\s*"data"\s*:\s*\{\s*"id"\s*:\s*"(\w{20,40})"/)||h.match(/client_id\s*[:=]\s*["']([a-zA-Z0-9]{32})["']/);
+ if(m)return m[1];
+ const us=[...new Set([...h.matchAll(/<script[^>]+src=["']([^"']+\.js[^"']*)["']/gi)].map(x=>{try{return new URL(x[1],home).href}catch(e){return ''}}).filter(u=>/sndcdn\.com/.test(u)))].reverse();
+ for(const u of us){try{const b=await(await fetch(u,{headers:UA})).text();m=b.match(/client_id\s*:\s*"(\w{32})"/)||b.match(/["']client_id["']\s*[,=:]\s*["'](\w{32})["']/);if(m)return m[1]}catch(e){}}
+ return null}
+let cidAt=0;
+async function cid(force){
+ if(C.cid&&!force)return C.cid;
+ let v=null;try{v=await detect()}catch(e){console.warn('[client_id]',e)}
+ if(!v&&force&&Date.now()-cidAt>6e4){cidAt=Date.now();try{v=await cidInApp(1)}catch(e){}}
+ C.cid=v||C.cid||DEF_CID;save();if(typeof cidi!=='undefined')cidi.value=C.cid;return C.cid}
+async function api(p,o){
+ let force=0,anon=0;
+ for(let n=0;n<3;n++){
+  const r=await fetch(API+p+'?'+new URLSearchParams(Object.assign({},o,{client_id:await cid(force)})),{headers:hdr(anon)});
+  if(r.ok){if(anon&&C.tok){C.tok='';C.me=null;save();accUI();toast('Сессия VK истекла, войди в аккаунт заново')}return r.json()}
+  if(r.status!=401&&r.status!=403)break;
+  if(n==0)force=1;else if(n==1&&C.tok){anon=1;force=0}else break}
+ throw Error('VK не ответил. Если так всегда, обнови client_id в настройках')}
+// Потоки: сначала MP3 (progressive), потом HLS. Если WebView не умеет HLS (AOSP, открытые сборки Chromium), подключается hls.js.
+let HLS=null,trying=0;
+const nativeHls=()=>!!au.canPlayType('application/vnd.apple.mpegurl'),
+cands=t=>{const a=(t.tc||[]).filter(x=>x.format&&/^(progressive|hls)$/.test(x.format.protocol)),m=x=>/mpeg/.test(x.format.mime_type||''),p=x=>x.format.protocol=='progressive';
+ const r=x=>/mp4|aac/.test(x.format.mime_type||'')?0:m(x)?(p(x)?1:2):3;return a.sort((x,y)=>r(x)-r(y))},
+errMsg=e=>{const n=(e&&e.name)||'',m=(e&&e.message)||'';
+ if(n=='NotAllowedError')return 'Воспроизведение заблокировано системой, нажми play ещё раз';
+ if(/media 4|NotSupported|hls|HLS|timeout/.test(n+m))return 'Не удалось воспроизвести: формат не поддерживается этим WebView ('+m+')';
+ return 'Не удалось воспроизвести трек'+(m?' ('+m+')':'')};
+async function streamUrl(t,tc,re){
+ const r=await(await fetch(tc.url+(tc.url.includes('?')?'&':'?')+new URLSearchParams({client_id:await cid(),track_authorization:t.ta||''}),{headers:hdr()})).json();
+ if(!r.url&&!re){const n=norm(await api('/tracks/'+t.id,{}));t.ta=n.ta;t.tc=n.tc;
+  return streamUrl(t,cands(t).find(x=>x.format.protocol==tc.format.protocol&&x.format.mime_type==tc.format.mime_type)||tc,1)}
+ if(!r.url)throw Error('нет ссылки на поток');return r.url}
+function loadSrc(url,useHls){return new Promise((ok,no)=>{
+ if(HLS){try{HLS.destroy()}catch(e){}HLS=null}
+ let to;
+ const end=()=>{clearTimeout(to);au.removeEventListener('canplay',y);au.removeEventListener('error',n)},
+ y=()=>{end();ok()},
+ n=()=>{end();no(Error('media '+(au.error?au.error.code:'?')))};
+ to=setTimeout(()=>{end();no(Error('timeout'))},14000);
+ au.addEventListener('canplay',y);au.addEventListener('error',n);
+ if(useHls){HLS=new Hls({enableWorker:true});HLS.on(Hls.Events.ERROR,(ev,d)=>{if(d.fatal){end();no(Error('hls '+d.details))}});HLS.loadSource(url);HLS.attachMedia(au)}
+ else au.src=url})}
+// Запасной режим для WebView без нормальной сети/HLS (AOSP): файл или сегменты качает нативный HTTP, звук играет из Blob.
+let LASTERR='',blobU=null,cmShown=0;
+const CAP=()=>window.Capacitor,
+NH_OK=()=>{const c=CAP();return !!(c&&(c.nativePromise||(c.Plugins&&c.Plugins.CapacitorHttp)))},
+nh=(m,o)=>{o={...o,url:px(o.url)};const c=CAP();if(c&&c.nativePromise)return c.nativePromise('CapacitorHttp',m,o);if(c&&c.Plugins&&c.Plugins.CapacitorHttp)return c.Plugins.CapacitorHttp[m](o);return Promise.reject(Error('нет native http'))},
+b64u8=b=>{const x=atob(b),u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return u},
+nHdr=()=>({'User-Agent':UA['User-Agent']});
+async function nativeBlob(url){
+ const r=await nh('get',{url,headers:nHdr(),responseType:'blob'});
+ if(r.status>=400)throw Error('http '+r.status);
+ return URL.createObjectURL(new Blob([b64u8(r.data)],{type:'audio/mpeg'}))}
+async function hlsBlob(url,depth){
+ const pl=String((await nh('get',{url,headers:nHdr(),responseType:'text'})).data),ln=pl.split('\n').map(x=>x.trim());
+ if(ln.some(x=>/^#EXT-X-KEY/.test(x)&&!/METHOD=NONE/.test(x)))throw Error('encrypted hls');
+ const map=(pl.match(/#EXT-X-MAP:.*?URI="([^"]+)"/)||[])[1];
+ const items=ln.filter(x=>x&&x[0]!='#').map(x=>new URL(x,url).href);
+ const init=map&&(depth||!/STREAM-INF/.test(pl))?map:null;
+ if(!items.length)throw Error('empty playlist');
+ if(!depth&&ln.some(x=>/^#EXT-X-STREAM-INF/.test(x)))return hlsBlob(items[0],1);
+ const out=new Array(items.length);let i=0,bad=null;
+ const w=async()=>{for(;;){if(bad)return;const k=i++;if(k>=items.length)return;
+  try{const r=await nh('get',{url:items[k],headers:nHdr(),responseType:'blob'});if(r.status>=400)throw Error('seg '+r.status);out[k]=b64u8(r.data)}catch(e){bad=e}}};
+ await Promise.all([w(),w(),w(),w(),w(),w()]);
+ if(init){const r=await nh('get',{url:new URL(init,url).href,headers:nHdr(),responseType:'blob'});out.unshift(b64u8(r.data))}
+ if(bad)throw bad;
+ return URL.createObjectURL(new Blob(out,{type:map?'audio/mp4':'audio/mpeg'}))}
+async function startAudio(t,k){
+ if(blobU){URL.revokeObjectURL(blobU);blobU=null}
+ let last=null;const hlsOk=typeof Hls!=='undefined'&&Hls.isSupported(),long=t.dur>2400,
+ fail=e=>{if(e&&e.name=='NotAllowedError')throw e;last=e;LASTERR=(e&&(e.name||'')+' '+(e&&e.message||e));console.warn('[play]',e)},
+ go=async(u,h)=>{await loadSrc(u,h);if(k!=ptk)return 1;await au.play();return 1};
+ for(const tc of cands(t)){
+  if(k!=ptk)return;
+  let url;try{url=await streamUrl(t,tc);if(k!=ptk)return}catch(e){fail(e);continue}
+  const hls=tc.format.protocol=='hls',mp3=/mpeg/.test(tc.format.mime_type||'');
+  // 1) обычный путь: WebView сам грузит и декодирует
+  if(!localStorage.getItem('wk')&&(!hls||nativeHls())){try{if(await go(url,0))return}catch(e){fail(e)}}
+  if(k!=ptk)return;
+  // 2) совместимый режим: нативный HTTP качает файл/сегменты, играет Blob
+  if((mp3||/mp4|aac/.test(tc.format.mime_type||''))&&!long&&NH_OK()){
+   try{if(!cmShown){cmShown=1;toast('Совместимый режим: подготавливаю трек…')}
+    const b=hls?await hlsBlob(url):await nativeBlob(url);if(k!=ptk){URL.revokeObjectURL(b);return}
+    blobU=b;if(await go(b,0))return}catch(e){fail(e)}}
+  if(k!=ptk)return;
+  // 3) hls.js (MSE)
+  if(hls&&hlsOk){try{if(await go(url,1))return}catch(e){fail(e)}}
+ }
+ throw last||Error('нет потока')}
+async function diag(){
+ const a=document.createElement('audio'),ct=x=>a.canPlayType(x)||'no',t=Q[I],r=[
+ 'WebView: '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['?'])[0]),'MP3: '+ct('audio/mpeg'),'AAC: '+ct('audio/mp4; codecs="mp4a.40.2"'),'Opus: '+ct('audio/ogg; codecs="opus"'),'HLS: '+ct('application/vnd.apple.mpegurl'),
+ 'MSE: '+(window.MediaSource?'yes':'no'),'hls.js: '+(typeof Hls!=='undefined'?(Hls.isSupported()?'yes':'no MSE'):'missing'),'native http: '+(NH_OK()?'yes':'no'),
+ 'client_id: '+(C.cid?C.cid.slice(0,6)+'...':'none'),'last error: '+(LASTERR||'none')];
+ if(t&&t.tc)r.push('track: '+t.tc.map(x=>x.format.protocol+' '+(x.format.mime_type||'')).join(' | '));
+ dg.textContent=r.join('\n')}
+// Скачивание: только если автор включил загрузку. Если нет, но автор дал ссылку на покупку/свободную загрузку, открываем её.
+let DLO=0,lyo=0,lyT=null,lyI=-1;
+async function dl(t){
+ if(!t)return;
+ if(!t.dl){
+  if(t.buy){toast('Скачать нельзя, открываю страницу автора');location.href=t.buy;return}
+  toast('Автор не разрешил скачивание этого трека');return}
+ toast('Готовлю файл…');
+ try{
+  const r=await api('/tracks/'+t.id+'/download',{});
+  const u=r.redirectUri||r.redirect_uri;
+  if(!u)throw Error('нет ссылки');
+  location.href=u;
+ }catch(e){
+  console.warn('[download]',e);
+  toast('VK не выдал файл, открываю страницу трека');
+  if(t.link)setTimeout(()=>{location.href=t.link},900);
+ }}
+dlo.onclick=()=>{DLO^=1;dlo.classList.toggle('on',!!DLO);view()};
+
+// Текст песни: LRCLIB (с таймкодами, если есть), запасной источник lyrics.ovh
+const LY={},enc=encodeURIComponent,
+parseLrc=x=>x.split('\n').map(l=>{const m=l.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);return m?{t:+m[1]*60+ +m[2],s:m[3].trim()}:null}).filter(z=>z&&z.s),
+jget=async u=>{const r=await fetch(u,{headers:{'User-Agent':'MD3VKPlayer/2.0.0'}});if(!r.ok)throw Error(r.status);return r.json()};
+function lyQ(t){
+ let a=t.artist||'',n=t.title||'';const m=n.match(/^(.+?)\s+[-–—]\s+(.+)$/);if(m){a=m[1];n=m[2]}
+ n=n.replace(/[\(\[\{][^\)\]\}]*[\)\]\}]/g,' ').replace(/\b(feat|ft|prod)\.?\s.*$/i,' ').replace(/\b(slowed|sped up|reverb|official|audio|video|lyrics|remix|extended)\b.*$/i,' ').replace(/#\S+/g,' ').replace(/\s+/g,' ').trim();
+ a=a.replace(/[\(\[\{][^\)\]\}]*[\)\]\}]/g,' ').split(/,|&|\bfeat\.?|\bft\.?/i)[0].trim();
+ return{a,n}}
+async function lyFetch(t){
+ if(LY[t.id]!==undefined)return LY[t.id];
+ const{a,n}=lyQ(t);let res=null;
+ for(const p of['track_name='+enc(n)+'&artist_name='+enc(a),'q='+enc(a+' '+n),'q='+enc(n)]){
+  try{const arr=(await jget('https://lrclib.net/api/search?'+p)).filter(x=>x.syncedLyrics||x.plainLyrics);
+   const b=arr.find(x=>x.syncedLyrics&&Math.abs((x.duration||0)-t.dur)<=8)||arr.find(x=>x.syncedLyrics)||arr[0];
+   if(b){res={sync:b.syncedLyrics?parseLrc(b.syncedLyrics):null,plain:b.plainLyrics||'',src:'LRCLIB'};break}}catch(e){}}
+ if(!res&&a&&n)try{const o=await jget('https://api.lyrics.ovh/v1/'+enc(a)+'/'+enc(n));if(o.lyrics)res={sync:null,plain:o.lyrics,src:'lyrics.ovh'}}catch(e){}
+ return LY[t.id]=res}
+async function lyShow(){
+ const t=Q[I];if(!t)return;lyT=null;lyI=-1;ly.className='';ly.innerHTML='<p>'+T('Ищу текст…')+'</p>';
+ const r=await lyFetch(t);if(Q[I]!==t||!lyo)return;
+ if(!r){ly.innerHTML='<p>'+T('Текст не найден')+'</p><small>'+T('Искал в LRCLIB и lyrics.ovh по названию и исполнителю')+'</small>';return}
+ lyT=r.sync&&r.sync.length?r.sync:null;ly.className=lyT?'':'pn';
+ ly.innerHTML=(lyT?lyT.map(x=>'<p data-t="'+x.t+'">'+(x.w?x.w.map(y=>'<span data-s="'+y.t+'" data-d="'+y.d+'">'+esc(y.s)+'</span>').join(''):esc(x.s))+'</p>').join(''):r.plain.split('\n').map(l=>l.trim()?'<p>'+esc(l)+'</p>':'<br>').join(''))+'<small>'+T('Текст: LRCLIB').replace('LRCLIB',r.src)+'</small>'}
+function lyTick(){let k=-1;const c=au.currentTime+.2;for(let i=0;i<lyT.length;i++){if(lyT[i].t<=c)k=i;else break}
+ if(k!=lyI){lyI=k;const ps=ly.querySelectorAll('p[data-t]');ps.forEach((p,i)=>p.classList.toggle('on',i==k));const p=ps[k];if(p)ly.scrollTo({top:p.offsetTop-ly.clientHeight/2+p.offsetHeight/2,behavior:'smooth'})}}
+lyb.onclick=()=>{lyo^=1;full.classList.toggle('lyo',!!lyo);lyb.classList.toggle('on',!!lyo);if(lyo)lyShow()};
+ly.onclick=e=>{const p=e.target.closest('p[data-t]');if(p)au.currentTime=+p.dataset.t};
+
+let G='soundcloud:genres:all-music',SEC=[];
+const GN=[['Всё','soundcloud:genres:all-music'],['Хип-хоп','soundcloud:genres:hiphoprap'],['Электро','soundcloud:genres:electronic'],['Поп','soundcloud:genres:pop'],['Рок','soundcloud:genres:rock'],['Trap','soundcloud:genres:trap'],['House','soundcloud:genres:house']],
+uniq=a=>{const z=new Set();return a.filter(t=>t&&!z.has(t.id)&&z.add(t.id))},
+card=(t,si,i)=>'<div class="cd" data-s="'+si+'" data-i="'+i+'"><div class="cv '+shp(t)+'" style="--h:'+hh(t)+'">'+cvIn(t)+'</div><b>'+esc(t.title)+'</b><span>'+esc(t.artist)+'</span></div>';
+gen.innerHTML=GN.map(([n,g],i)=>'<button class="fc'+(i?'':' on')+'" data-g="'+g+'">'+n+'</button>').join('');
+gen.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;G=b.dataset.g;[...gen.children].forEach(c=>c.classList.toggle('on',c==b));view()};
+function draw(a,e){L=a;lst.innerHTML=a.length?a.map(row).join(''):'<p class="em">'+e+'</p>'}
+function drawRecs(){L=[];lst.innerHTML=SEC.map((x,i)=>'<div class="sh"><h2>'+esc(x.t)+'</h2><button class="tb" data-p="'+i+'">Слушать</button></div><div class="car'+([' hero',' bento'][i]||'')+'">'+x.a.map((t,j)=>card(t,i,j)).join('')+'</div>').join('')}
+// рекомендации как в VK: лента (если вошёл), похожее на избранное, тренды, топ чарта
+async function recs(id){
+ const jobs=[];
+ if(C.tok)jobs.push(api('/stream',{limit:30}).then(r=>({t:'Твоя лента',a:r.collection.filter(x=>/^track/.test(x.type)).map(x=>x.track)})));
+ if(F.length)jobs.push(Promise.all(F.slice(0,3).map(f=>api('/tracks/'+f.id+'/related',{limit:12}).then(r=>r.collection||[]).catch(()=>[]))).then(l=>({t:'Похоже на твоё избранное',a:l.flat()})));
+ jobs.push(api('/charts',{kind:'trending',genre:G,limit:20}).then(r=>({t:'В тренде',a:r.collection.map(x=>x.track)})));
+ jobs.push(api('/charts',{kind:'top',genre:G,limit:30}).then(r=>({t:'Топ чарта',a:r.collection.map(x=>x.track)})));
+ const res=await Promise.all(jobs.map(p=>p.catch(e=>({e}))));
+ if(id!=rq)return;
+ SEC=res.filter(x=>x&&x.a).map(x=>({t:x.t,a:uniq(x.a.filter(okT).map(norm))})).filter(x=>x.a.length);
+ if(!SEC.length){const f=res.find(x=>x&&x.e);throw f?f.e:Error('Пока пусто')}
+ drawRecs()}
+async function view(){
+ const id=++rq;
+ if(tab=='fav'){if(LIB!='likes'||PL)return libView(id);draw(F,'Нажми сердечко в плеере или смахни трек вправо');
+  if(C.tok&&C.me&&C.sy){if(Date.now()-C.st>6e4)syncLikes(1)}else if(C.tok&&C.me)try{const r=await api('/users/'+C.me.id+'/track_likes',{limit:50});if(id==rq&&tab=='fav')draw(uniq(F.concat(r.collection.map(x=>x.track).filter(okT).map(norm))),'Пусто')}catch(e){}
+  return}
+ lst.innerHTML='<div class="ld s-cookie"></div>';
+ try{
+  if(tab=='top')await recs(id);
+  else{const s=q.value.trim();if(!s)return draw([],'Найди любой трек на VK');let a=(await api('/search/tracks',{q:s,limit:DLO?100:40})).collection.filter(okT).map(norm);if(DLO)a=a.filter(x=>x.dl);if(id==rq)draw(a,DLO?'Нет треков с разрешённой загрузкой':'Ничего не найдено')}}
+ catch(e){if(id==rq)lst.innerHTML='<p class="em">'+esc(e.message=='Failed to fetch'?'Нет доступа к VK. В браузере мешает CORS, открой APK.':e.message)+'</p>'}}
+function go(t){PL=null;tab=t;document.querySelectorAll('.nv').forEach(b=>b.classList.toggle('on',b.dataset.t==t));ttl.textContent={top:'Рекомендации',srch:'Поиск',fav:'Библиотека'}[t];sb.hidden=t!='srch';sf.hidden=t!='srch';gen.hidden=t!='top';lbc.hidden=t!='fav';lst.scrollTop=0;view()}
+// автоплей: когда очередь кончилась, добавляем похожие треки (как в VK)
+async function auto(){const t=Q[I];if(!t||!C.ap)return;
+ try{const r=await api('/tracks/'+t.id+'/related',{limit:15});const a=uniq(r.collection.filter(okT).map(norm)).filter(x=>!Q.some(z=>z.id==x.id));if(a.length){Q.push(...a);step(1)}}catch(e){}}
+
+function toggleFav(t){if(!t)return;const i=F.findIndex(f=>f.id==t.id);i<0?F.unshift(t):F.splice(i,1);hap(3);saveF();toast(i<0?'Добавлено в избранное':'Убрано из избранного');favUI();if(tab=='fav')view();
+ if(C.sy&&C.tok&&C.me)likeReq(t,i<0).then(ok=>{if(!ok)return;SY=SY.filter(x=>x!=t.id);if(i<0)SY.push(t.id);saveF()})}
+
+// синхронизация лайков с аккаунтом VK в обе стороны.
+// SY — id, которые уже были синхронизированы: по нему видно, где трек удалили, а где добавили.
+let SY=JSON.parse(localStorage.ks||'[]'),syncing=0;
+const saveF=()=>{localStorage.kf=JSON.stringify(F);localStorage.ks=JSON.stringify(SY)},
+hrefApi=async u=>{for(let n=0;n<2;n++){const r=await fetch(u+(u.includes('?')?'&':'?')+'client_id='+await cid(n),{headers:hdr()});if(r.ok)return r.json();if(r.status!=401&&r.status!=403)break}throw Error('VK не ответил')},
+likeReq=async(t,on)=>{try{return(await fetch(API+'/users/'+C.me.id+'/track_likes/'+t.id+'?client_id='+await cid(),{method:on?'PUT':'DELETE',headers:hdr()})).ok}catch(e){return false}};
+async function syncLikes(quiet){
+ if(!C.sy||!C.tok||!C.me||syncing)return;syncing=1;
+ try{
+  let r=await api('/users/'+C.me.id+'/track_likes',{limit:200}),raw=r.collection||[];
+  for(let n=0;r.next_href&&n<14;n++){r=await hrefApi(r.next_href);raw=raw.concat(r.collection||[])}
+  const R=uniq(raw.map(x=>x.track).filter(okT).map(norm)),rs=new Set(R.map(t=>t.id)),ss=new Set(SY),fs=new Set(F.map(t=>t.id)),
+  push=F.filter(t=>!rs.has(t.id)&&!ss.has(t.id)),// лайкнули у нас, в VK ещё нет
+  del=R.filter(t=>!fs.has(t.id)&&ss.has(t.id)),// убрали у нас, в VK остался
+  pd=[],dd=new Set();
+  for(const t of push)if(await likeReq(t,1))pd.push(t);
+  for(const t of del)if(await likeReq(t,0))dd.add(t.id);
+  const keep=R.filter(t=>!dd.has(t.id)&&(fs.has(t.id)||!ss.has(t.id))),added=keep.filter(t=>!fs.has(t.id)).length;
+  F=uniq(push.concat(keep));SY=R.filter(t=>!dd.has(t.id)).map(t=>t.id).concat(pd.map(t=>t.id));
+  C.st=Date.now();save();saveF();accUI();favUI();if(tab=='fav'&&LIB=='likes'&&!PL)draw(F,'Пусто');
+  if(!quiet||added||pd.length||dd.size)toast('Лайки синхронизированы: '+F.length+(added?', новых '+added:'')+(pd.length?', отправлено '+pd.length:''))
+ }catch(e){console.warn('[sync]',e);if(!quiet)toast('Не удалось синхронизировать: '+e.message)}
+ finally{syncing=0}}
+
+// цвет из обложки (если CDN отдаёт CORS), иначе цвет по названию
+function dyn(u,cb){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const x=document.createElement('canvas').getContext('2d');x.canvas.width=x.canvas.height=8;x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let b=0,h=0;for(let i=0;i<256;i+=4){const r=d[i],g=d[i+1],l=d[i+2],m=Math.max(r,g,l),s=m-Math.min(r,g,l);if(s>b){b=s;h=m==r?((g-l)/s+6)%6*60:m==g?((l-r)/s+2)*60:((r-g)/s+4)*60}}if(b>20)cb(Math.round(h))}catch(e){}};im.src=u}
+
+// волна: настоящая из VK, пока грузится — декоративная
+const paint=p=>[...wf.children].forEach((b,i)=>b.classList.toggle('d',i<p*N)),
+fr=e=>{const r=wf.getBoundingClientRect();return Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))};
+function wave(t){let s=hh(t)+1;wf.innerHTML=Array.from({length:N},(_,i)=>{s=Math.imul(s,1103515245)+12345>>>0;return'<i style="height:'+(25+(s>>>16)%45+30*Math.abs(Math.sin(i/4)))+'%"></i>'}).join('');paint(0);
+ if(t.wave)fetch(t.wave.replace(/\.png.*$/,'.json')).then(r=>r.json()).then(o=>{if(Q[I]!=t)return;const a=o.samples,k=a.length/N,m=o.height||140;[...wf.children].forEach((b,i)=>{let v=0;for(let z=i*k|0;z<(i+1)*k;z++)v=Math.max(v,a[z]||0);b.style.height=Math.max(8,v/m*100)+'%'})}).catch(()=>{})}
+wf.onpointerdown=wf.onpointermove=e=>{if(e.type=='pointerdown'){dn=1;wf.setPointerCapture(e.pointerId)}if(dn){const p=fr(e);paint(p);cur.textContent=fmt(p*(au.duration||0))}};
+wf.onpointerup=e=>{if(dn){dn=0;if(au.duration)au.currentTime=fr(e)*au.duration}};wf.onpointercancel=()=>dn=0;
+
+function meta(){const t=Q[I];cvc();mcv.innerHTML=fcv.innerHTML=cvIn(t);
+ mt.textContent=ft.textContent=t.title;ma.textContent=fa.textContent=t.artist;mini.hidden=false;
+ theme();fbg.style.backgroundImage=t.art?'url('+t.art.replace('-t500x500','-large')+')':'none';lnk.href=t.link||'#';favUI();dlb.classList.toggle('dim',!t.dl&&!t.buy);
+ cw.classList.remove('pop');void cw.offsetWidth;cw.classList.add('pop');
+ cur.textContent='0:00';dur.textContent=fmt(t.dur);mp.style.width=0;wave(t);if(lyo)lyShow();
+ if(C.dyn&&t.art)dyn(t.art,h=>{if(Q[I]==t)paintHue(h)});
+ try{if(navigator.mediaSession&&typeof MediaMetadata!=='undefined')navigator.mediaSession.metadata=new MediaMetadata({title:t.title||'MD3VKPlayer',artist:t.artist||'VK',artwork:t.art?[{src:t.art,sizes:'512x512',type:'image/jpeg'}]:[]})}catch(e){console.warn('[WebMediaSession]',e)}
+  nativeCall('setMetadata',{title:t.title||'MD3VKPlayer',artist:t.artist||'VK',album:'VK',artwork:t.art?[{src:t.art,sizes:'512x512',type:'image/jpeg'}]:[]});
+}
+async function play(i,a){if(a)Q=a.slice();I=i;const t=Q[i],k=++ptk;meta();mark();setTimeout(warm,700);trying=1;
+ try{await startAudio(t,k)}
+ catch(e){if(k==ptk&&(!e||e.name!='AbortError'))toast(errMsg(e))}
+ finally{if(k==ptk)trying=0}}
+function step(d){if(!Q.length)return;let n=I;if(shuf&&Q.length>1){do n=Math.random()*Q.length|0;while(n==I)}else n=(n+d+Q.length)%Q.length;play(n)}
+
+au.onplay=au.onpause=()=>{
+ document.body.classList.toggle('playing',!au.paused);
+ document.querySelectorAll('.pl use').forEach(u=>u.setAttribute('href',au.paused?'#i-play':'#i-pause'));
+ nativeCall('setPlaybackState',{playbackState:au.paused?'paused':'playing'});
+ try{if(navigator.mediaSession)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}catch(e){}
+};
+au.ontimeupdate=()=>{const d=au.duration||(Q[I]&&Q[I].dur)||0,p=d?au.currentTime/d:0;mp.style.width=p*100+'%';dur.textContent=fmt(d);if(lyo&&lyT)lyTick();if(!dn){paint(p);cur.textContent=fmt(au.currentTime)}
+  const now=Date.now();if(nativeMedia&&d>0&&isFinite(d)&&now-lastNativePosition>900){lastNativePosition=now;nativeCall('setPositionState',{duration:d,playbackRate:1,position:Math.min(au.currentTime,d)})}
+};
+au.onended=()=>{if(slpE){slpE=0;zb.classList.remove('on');toast('Таймер сна: музыка остановлена');return}if(rep==2){au.currentTime=0;au.play()}else if(rep==1||shuf||I<Q.length-1)step(1);else{auto();nativeCall('setPlaybackState',{playbackState:'none'})}};
+au.onerror=()=>{if(!trying)toast('Ошибка воспроизведения'+(au.error?' (код '+au.error.code+')':''))};
+
+const tg=()=>au.paused?au.play().catch(()=>{}):au.pause();
+mplay.onclick=pp.onclick=tg;nx.onclick=mnext.onclick=()=>step(1);pv.onclick=()=>au.currentTime>3?au.currentTime=0:step(-1);
+shf.onclick=()=>shf.classList.toggle('on',!!(shuf^=1));
+rpt.onclick=()=>{rep=(rep+1)%3;rpt.classList.toggle('on',rep>0);rpt.querySelector('use').setAttribute('href',rep==2?'#i-rep1':'#i-rep')};
+favb.onclick=()=>toggleFav(Q[I]);dlb.onclick=()=>dl(Q[I]);
+
+// плеер как нижняя шторка (как в VKX): жёсткая панель едет до верхней границы мини-плеера, у капсулы плавно растворяется
+let OFF=0,dragging=0,dyv=0,raf=0,warmed=0;
+const off=()=>mini.hidden?innerHeight-120:Math.max(0,mini.getBoundingClientRect().top),
+setOff=()=>{OFF=off();full.style.setProperty('--off',OFF+'px')},
+// начало жеста: один раз замеряем положение капсулы, дальше за пальцем двигаем только transform/opacity (в кадре rAF)
+dstart=()=>{if(dragging)return;dragging=1;setOff();full.classList.remove('set');full.style.transition='none'},
+drag=y=>{dyv=y;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const p=Math.min(1,Math.max(0,dyv/(OFF||1)));
+ full.style.transform='translate3d(0,'+dyv+'px,0)';full.style.opacity=p<.6?1:Math.max(0,1-(p-.6)/.4)})},
+settle=o=>{cancelAnimationFrame(raf);raf=0;dragging=0;['transition','transform','opacity'].forEach(k=>full.style[k]='');setOff();
+ full.classList.remove('set');full.classList.toggle('open',!!o);dock.classList.toggle('lifted',!!o);
+ if(o)setTimeout(()=>{if(full.classList.contains('open')&&!dragging)full.classList.add('set')},420);
+ else{dock.classList.add('unl');setTimeout(()=>dock.classList.remove('unl'),700)}
+ if(o&&!full.dataset.h)try{history.pushState(1,'');full.dataset.h=1}catch(x){}},
+// один раз заранее растеризуем плеер (почти невидимо), чтобы первое раскрытие не рисовало его «на лету»
+warm=()=>{if(warmed)return;warmed=1;full.style.transition='none';full.style.transform='none';full.style.opacity='.01';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{full.style.transition='';full.style.transform='';full.style.opacity=''}))},
+openF=()=>settle(1),
+closeF=()=>{settle(0);if(full.dataset.h)history.back()};
+onpopstate=()=>{settle(0);full.dataset.h=''};
+cl.onclick=closeF;
+mini.onclick=e=>{if(sw){sw=0;return}if(!e.target.closest('button'))openF()};
+lst.onclick=e=>{if(sw){sw=0;return}
+ const pl=e.target.closest('[data-pl]');if(pl){PL=PLS[+pl.dataset.pl];ttl.textContent=PL.title;view();return}
+ const c=e.target.closest('.cd');if(c){play(+c.dataset.i,SEC[+c.dataset.s].a);return}
+ const p=e.target.closest('[data-p]');if(p){play(0,SEC[+p.dataset.p].a);return}
+ const it=e.target.closest('.it');if(it)play(+it.dataset.i,L)};
+document.querySelectorAll('.nv').forEach(b=>b.onclick=()=>go(b.dataset.t));
+q.oninput=()=>{clearTimeout(tm);tm=setTimeout(view,700)};
+q.onkeydown=e=>{if(e.key=='Enter'){clearTimeout(tm);view();q.blur()}};
+
+// свайпы: ось определяется по первому движению
+function swipe(host,sel,o){let el,sx,sy,ax,d;
+ host.addEventListener('pointerdown',e=>{el=sel?e.target.closest(sel):host;sx=e.clientX;sy=e.clientY;ax=0;d=0;sw=0});
+ host.addEventListener('pointermove',e=>{if(!el)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(!ax){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;ax=Math.abs(dx)>Math.abs(dy)?'x':'y';if(!o[ax]){el=0;return}host.setPointerCapture(e.pointerId);sw=1}
+  d=ax=='x'?dx:dy;o.move(el,d,ax)});
+ const up=()=>{if(el&&ax)o.end(el,d,ax);el=0};
+ host.addEventListener('pointerup',up);host.addEventListener('pointercancel',up)}
+// трек: вправо — в избранное, влево — скачать
+swipe(lst,'.it',{x:1,
+ move:(el,d)=>{const r=el.querySelector('.rw');r.style.transition='none';r.style.transform='translateX('+d+'px)'},
+ end:(el,d)=>{const r=el.querySelector('.rw');r.style.transition='';r.style.transform='';const t=L[el.dataset.i];if(d>90)toggleFav(t);else if(d<-90)dl(t)}});
+// капсула: в стороны — трек, вверх — открыть плеер
+swipe(mini,0,{x:1,y:1,
+ move:(el,d,a)=>{if(a=='x'){el.style.transition='none';el.style.transform='translateX('+d+'px)'}else{dstart();drag(Math.max(0,OFF+Math.min(0,d)))}},
+ end:(el,d,a)=>{el.style.transition='';el.style.transform='';if(a=='x'){if(Math.abs(d)>80)(hap(1),step(d<0?1:-1))}else settle(d<-60)}});
+// плеер: вниз — свернуть, обложка в стороны — трек
+swipe(ftop,0,{x:1,y:1,
+ move:(el,d,a)=>{if(a=='y'){dstart();drag(Math.max(0,d))}else{cw.style.transition='none';cw.style.transform='translateX('+d+'px) rotate('+d/14+'deg)'}},
+ end:(el,d,a)=>{cw.style.transition='';cw.style.transform='';if(a=='y')d>120?closeF():settle(1);if(a=='x'&&Math.abs(d)>80)(hap(1),step(d<0?1:-1))}});
+
+// оформление и аккаунт
+// ---------- English / Русский: словарь + автоперевод текста и атрибутов (MutationObserver) ----------
+const EN={'Авто':'Auto','Автоплей похожих треков':'Autoplay similar tracks','Библиотека':'Library','В избранное':'Add to favorites','Взрыв':'Burst','Войти':'Sign in','Вперёд':'Next','Вход не выполнен':'Not signed in','Ещё':'More','Клевер':'Clover','Круг':'Circle','Куки':'Cookie','Лайки VK':'VK likes','Можно скачать':'Downloadable','Назад':'Previous','Настройки':'Settings','Обновить':'Refresh','Оформление':'Appearance','Очередь':'Queue','Перемешать':'Shuffle','Повтор':'Repeat','Поиск':'Search','Поиск на VK':'Search VK','Пуск':'Play','Размытие (стекло)':'Blur (glass)','Рекомендации':'For you','Свернуть':'Collapse','Светлая':'Light','Сейчас играет':'Now playing','Синхронизировать':'Sync','Синхронизировать лайки':'Sync likes','Скачать':'Download','Сквиркл':'Squircle','Следующий':'Next track','Солнце':'Sun','Таймер сна':'Sleep timer','Тактильный отклик':'Haptic feedback','Текст песни':'Lyrics','Тема':'Theme','Треки и обложки принадлежат VK и авторам. Скачать можно только то, что автор разрешил.':'Tracks and artwork belong to VK and the artists. Only tracks whose authors allow downloads can be downloaded.','Тёмная':'Dark','Форма обложек':'Cover shape','Цвет':'Color','Цвет из обложки':'Color from artwork','Цвета Android':'Android colors','Цвета Android (Material You)':'Android colors (Material You)','Цветок':'Flower','определится сам':'detected automatically',
+'Автор не разрешил скачивание этого трека':'The author has not allowed downloading this track','В плейлисте нет доступных треков':'No available tracks in this playlist','В тренде':'Trending','Включи «Синхронизировать лайки»':'Turn on “Sync likes”','Войди в аккаунт VK в настройках':'Sign in to VK in Settings','Войди, чтобы получать личные рекомендации':'Sign in to get personal recommendations','Войди, чтобы синхронизировать лайки':'Sign in to sync likes','Воспроизведение заблокировано системой, нажми play ещё раз':'Playback was blocked by the system, press play again','Вставь oauth_token аккаунта VK':'Paste your VK account oauth_token','Всё':'All','Выйти':'Sign out','Выключить таймер':'Turn off timer','Готовлю файл…':'Preparing file…','До конца трека':'Until end of track','Добавить в очередь':'Add to queue','Добавлено в избранное':'Added to favorites','Добавлено в очередь':'Added to queue','Ещё не синхронизировалось':'Not synced yet','Играть следующим':'Play next','История':'History','История пока пуста':'History is empty','Ищу новый client_id…':'Looking for a new client_id…','Лайки':'Likes','Личные рекомендации включены':'Personal recommendations are on','Нажми сердечко в плеере или смахни трек вправо':'Tap the heart in the player or swipe a track right','Найди любой трек на VK':'Find any track on VK','Не нашёл. Вставь client_id вручную':'Not found. Paste client_id manually','Не удалось войти: токен не подошёл':'Sign-in failed: the token was rejected','Нет доступа к VK. В браузере мешает CORS, открой APK.':'No access to VK. CORS blocks it in a browser, use the APK.','Нет треков с разрешённой загрузкой':'No tracks with downloads allowed','Ничего не найдено':'Nothing found','Остановлю после этого трека':'Will stop after this track','Открыть в VK':'Open in VK','Очередь пуста':'Queue is empty','Плейлисты':'Playlists','Поделиться':'Share','Пока пусто':'Nothing here yet','Поп':'Pop','Рок':'Rock','Хип-хоп':'Hip-hop','Электро':'Electronic','Похоже на твоё избранное':'Similar to your favorites','Пусто':'Empty','Сессия VK истекла, войди в аккаунт заново':'VK session expired, sign in again','Скачать нельзя, открываю страницу автора':'Download not allowed, opening the author’s page','Ссылка скопирована':'Link copied','Сыграет следующим':'Will play next','Таймер сна выключен':'Sleep timer off','Таймер сна: музыка остановлена':'Sleep timer: music stopped','Твоя лента':'Your feed','Топ чарта':'Top charts','Убрано из избранного':'Removed from favorites','Убрать из избранного':'Remove from favorites','Слушать':'Play','Плейлистов нет':'No playlists','Ищу текст…':'Looking for lyrics…','Текст не найден':'Lyrics not found','Искал в LRCLIB и lyrics.ovh по названию и исполнителю':'Searched LRCLIB and lyrics.ovh by title and artist','VK не выдал файл, открываю страницу трека':'VK did not provide the file, opening the track page','VK не ответил':'VK did not respond','VK не ответил. Если так всегда, обнови client_id в настройках':'VK did not respond. If this keeps happening, update client_id in Settings','client_id обновлён':'client_id updated','client_id сохранён':'client_id saved','Переместить':'Move','нет потока':'no stream','нет native http':'no native http','нет ссылки':'no link','нет ссылки на поток':'no stream link','hls не поддерживается':'hls not supported','Язык':'Language','Диагностика звука':'Audio diagnostics','Проверить':'Check','Совместимый режим: подготавливаю трек…':'Compatibility mode: preparing the track…'},
+tr1=x=>EN[x]!==undefined?EN[x]:x,
+ENX=[
+[/^Цвет (\d+)$/,m=>'Color '+m[1]],
+[/^Ошибка воспроизведения(?: \(код (.*)\))?$/,m=>'Playback error'+(m[1]?' (code '+m[1]+')':'')],
+[/^Лайки синхронизированы: (\d+)(?:, новых (\d+))?(?:, отправлено (\d+))?$/,m=>'Likes synced: '+m[1]+(m[2]?', '+m[2]+' new':'')+(m[3]?', '+m[3]+' sent':'')],
+[/^Не удалось синхронизировать: (.*)$/,m=>'Sync failed: '+m[1]],
+[/^Вход выполнен: (.*)$/,m=>'Signed in: '+m[1]],
+[/^Обновлено (.*) · в избранном (\d+)$/,m=>'Updated '+m[1]+' · '+m[2]+' in favorites'],
+[/^Очередь · (\d+)$/,m=>'Queue · '+m[1]],
+[/^Таймер сна(?: · осталось (\d+) мин| · до конца трека)$/,m=>'Sleep timer'+(m[1]?' · '+m[1]+' min left':' · until end of track')],
+[/^Остановлю через (\d+) мин$/,m=>'Will stop in '+m[1]+' min'],
+[/^(\d+) минут$/,m=>m[1]+' minutes'],
+[/^(\d+) треков · (.*)$/,m=>m[1]+' tracks · '+m[2]],
+[/^Не удалось воспроизвести трек(?: \((.*)\))?$/,m=>'Could not play the track'+(m[1]?' ('+tr1(m[1])+')':'')],
+[/^Не удалось воспроизвести: формат не поддерживается этим WebView \((.*)\)$/,m=>'Could not play: this WebView does not support the format ('+tr1(m[1])+')'],
+[/^Текст: (.*)$/,m=>'Lyrics: '+m[1]]],
+CY=/[А-Яа-яЁё]/,AT=['placeholder','aria-label','title'];
+let LG='ru';
+const trs=o=>{const k=o.trim();if(!k)return o;let v=EN[k];if(v===undefined)for(const[re,f]of ENX){const m=k.match(re);if(m){v=f(m);break}}return v===undefined?o:o.replace(k,v)},
+T=x=>LG=='en'?trs(x):x;
+function trText(n){const o=n.__o!==undefined?n.__o:n.nodeValue;if(!o||!CY.test(o))return;
+ const v=LG=='en'?trs(o):o;if(v===o&&n.__o===undefined)return;if(n.__o===undefined)n.__o=o;if(n.nodeValue!==v)n.nodeValue=v}
+function trAttrs(e){for(const a of AT){if(!e.hasAttribute(a))continue;const orig=e.__oa&&e.__oa[a]!==undefined?e.__oa[a]:e.getAttribute(a);if(!CY.test(orig))continue;
+ const v=LG=='en'?trs(orig):orig;if(v===orig&&!(e.__oa&&a in e.__oa))continue;(e.__oa=e.__oa||{})[a]=orig;if(e.getAttribute(a)!==v)e.setAttribute(a,v)}}
+function trWalk(root){
+ if(root.nodeType==3){if(!ly.contains(root))trText(root);return}
+ if(root.nodeType!=1||root==ly||ly.contains(root))return;
+ trAttrs(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){if(n.nodeType==3){if(!ly.contains(n))trText(n)}else if(!ly.contains(n))trAttrs(n)}}
+new MutationObserver(ms=>{if(LG!='en')return;for(const m of ms){
+ if(m.type=='childList')m.addedNodes.forEach(trWalk);else if(m.type=='characterData'){if(!ly.contains(m.target))trText(m.target)}else if(m.type=='attributes')trAttrs(m.target)}})
+ .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:AT});
+function setLang(l){const nl=l=='auto'?((navigator.language||'ru').toLowerCase().startsWith('ru')?'ru':'en'):l;
+ if(nl==LG&&document.documentElement.lang==nl)return;LG=nl;document.documentElement.lang=nl;trWalk(document.body);
+ if(tab=='top'&&SEC.length)drawRecs();else if(tab!='top'&&L.length)draw(L,'')}
+
+function apply(){const d=document.documentElement;setLang(C.lg);d.dataset.th=C.th;d.dataset.bl=C.bl;theme();cvc();
+ document.querySelectorAll('#cfg [data-k]').forEach(b=>{const on=String(C[b.dataset.k])==b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});save()}
+cfg.onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
+ if(k=='hue'){C.dyn=0;C.md=0}C[k]=/^(dyn|bl|ap|sy|md|hp)$/.test(k)?1-C[k]:isNaN(v)?v:+v;apply();if(k=='sy'&&C.sy)syncLikes();
+ if(k=='sh'){if(tab=='top'&&SEC.length)drawRecs();else if(L.length)draw(L,'')}};
+cfgb.onclick=()=>{cidi.value=C.cid;accUI();document.body.classList.add('co')};
+scrim.onclick=()=>{if(Date.now()-bsAt>350)document.body.classList.remove('co','bo')};
+// шторка настроек закрывается свайпом вниз за верхнюю полоску и заголовок
+swipe(chd,0,{y:1,
+ move:(el,d)=>{cfg.style.transition='none';cfg.style.transform='translateY('+Math.max(0,d)+'px)'},
+ end:(el,d)=>{cfg.style.transition='';cfg.style.transform='';if(d>80)document.body.classList.remove('co')}});
+// client_id: сначала обычный запрос, если не вышло — открываем soundcloud.com во встроенном браузере и берём id оттуда
+// (настоящий браузер проходит защиту, которая режет обычные запросы)
+const KCS=String.raw`(function(){try{var h=(window.__sc_hydration||[]).filter(function(x){return x.hydratable=='apiClient'})[0];if(h&&h.data&&h.data.id)return window.__kc=h.data.id}catch(e){}
+if(!window.__kcs){window.__kcs=1;var us=[].slice.call(document.scripts).map(function(s){return s.src}).filter(function(u){return /sndcdn\.com/.test(u)}).reverse();
+(function n(i){if(i>=us.length||window.__kc)return;fetch(us[i]).then(function(r){return r.text()}).then(function(t){var m=t.match(/client_id\s*:\s*"(\w{32})"/)||t.match(/["']client_id["']\s*[,=:]\s*["'](\w{32})["']/);if(m)window.__kc=m[1];else n(i+1)}).catch(function(){n(i+1)})})(0)}
+return window.__kc||''})()`;
+function cidInApp(hid){
+ const ib=window.cordova&&cordova.InAppBrowser;if(!ib)return Promise.resolve(null);
+ return new Promise(res=>{const r=ib.open('https://soundcloud.com/','_blank',hid?'hidden=yes,location=no':'location=yes,zoom=no');let n=0,done=0,p;
+  const fin=v=>{if(done)return;done=1;clearInterval(p);try{r.close()}catch(e){}res(v)};
+  p=setInterval(()=>{if(++n>(hid?25:45))return fin(null);try{r.executeScript({code:KCS},v=>{const m=String(v&&v[0]||'');if(/^\w{32}$/.test(m))fin(m)})}catch(e){}},1000);
+  r.addEventListener('exit',()=>fin(null))})}
+async function refreshCid(){let v=null;try{v=await detect()}catch(e){console.warn('[client_id]',e)}
+ if(!v)v=await cidInApp();
+ if(v){C.cid=v;save();cidi.value=v}return v}
+dgb.onclick=diag;
+cidb.onclick=async()=>{const v=cidi.value.trim();
+ if(v&&v!=C.cid){C.cid=v;save();toast('client_id сохранён');return}
+ toast('Ищу новый client_id…');
+ try{const n=await refreshCid();toast(n?'client_id обновлён':'Не нашёл. Вставь client_id вручную')}catch(e){toast('Не нашёл. Вставь client_id вручную')}};
+
+const accUI=()=>{const m=C.me;aname.textContent=m?m.name:'Вход не выполнен';asub.textContent=m?'Личные рекомендации включены':'Войди, чтобы получать личные рекомендации';lgb.textContent=m?'Выйти':'Войти';
+ aav.innerHTML=m&&m.av?'<img src="'+esc(m.av)+'">':'<span>'+esc(m?m.name[0].toUpperCase():'?')+'</span>';syb.disabled=!m;syi.textContent=!m?'Войди, чтобы синхронизировать лайки':C.st?'Обновлено '+new Date(C.st).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · в избранном '+F.length:'Ещё не синхронизировалось'},
+setTok=async t=>{C.tok=t;C.me=null;save();
+ try{const m=await api('/me',{});C.me={id:m.id,name:m.username,av:m.avatar_url};toast('Вход выполнен: '+m.username)}catch(e){C.tok='';toast('Не удалось войти: токен не подошёл')}
+ save();accUI();go(tab);syncLikes(1)};
+// вход: встроенный браузер открывает страницу входа VK, приложение забирает oauth_token из cookie
+function login(){
+ const ib=window.cordova&&cordova.InAppBrowser;
+ if(!ib){const t=prompt(T('Вставь oauth_token аккаунта VK'));if(t)setTok(t.trim());return}
+ const r=ib.open('https://soundcloud.com/signin','_blank','location=yes,zoom=no');
+ const p=setInterval(()=>{try{r.executeScript({code:'document.cookie'},v=>{const m=String(v&&v[0]||'').match(/oauth_token=([^;\s]+)/);if(m){clearInterval(p);r.close();setTok(decodeURIComponent(m[1]))}})}catch(e){}},1500);
+ r.addEventListener('exit',()=>clearInterval(p))}
+lgb.onclick=()=>{if(C.tok){C.tok='';C.me=null;C.st=0;save();accUI();go(tab)}else login()}
+syb.onclick=()=>{if(!C.sy)return toast('Включи «Синхронизировать лайки»');syncLikes()};
+
+// отступы системных панелей из Android (edge-to-edge), стекло шапки при прокрутке
+const root=document.documentElement,hd=document.querySelector('header');
+function insets(){try{const[t,b]=KodaInsets.get().split(',');root.style.setProperty('--sat',t+'px');root.style.setProperty('--sab',b+'px')}catch(e){}}
+insets();addEventListener('resize',insets);setTimeout(insets,400);setTimeout(insets,1500);
+new ResizeObserver(()=>root.style.setProperty('--hh',hd.offsetHeight+'px')).observe(hd);
+lst.addEventListener('scroll',()=>document.body.classList.toggle('sc',lst.scrollTop>8),{passive:true});
+
+const mediaActions=[
+ ['play',()=>au.play().catch(()=>{})],
+ ['pause',()=>au.pause()],
+ ['previoustrack',()=>step(-1)],
+ ['nexttrack',()=>step(1)],
+ ['seekbackward',d=>{const n=(d&&d.seekTime)||10;au.currentTime=Math.max(0,au.currentTime-n)}],
+ ['seekforward',d=>{const n=(d&&d.seekTime)||10;au.currentTime=Math.min(au.duration||au.currentTime+n,au.currentTime+n)}],
+ ['seekto',d=>{if(d&&Number.isFinite(d.seekTime))au.currentTime=Math.max(0,Math.min(au.duration||d.seekTime,d.seekTime))}],
+ ['stop',()=>{au.pause();au.currentTime=0;nativeCall('setPlaybackState',{playbackState:'none'})}]
+];
+if(nativeMedia){
+ mediaActions.forEach(([action,handler])=>nativeCall('setActionHandler',{action},handler));
+}else if(navigator.mediaSession&&typeof navigator.mediaSession.setActionHandler==='function'){
+ mediaActions.forEach(([action,handler])=>{try{navigator.mediaSession.setActionHandler(action,handler)}catch(e){}});
+}
+
+
+// ===== тактильный отклик, шторка (меню трека, очередь, таймер сна), библиотека =====
+const hap=k=>{if(!C.hp)return;try{KodaHaptic.tap(k)}catch(e){try{navigator.vibrate(k==2?25:10)}catch(x){}}};
+document.addEventListener('click',e=>{if(e.target.closest('button,.nv,.fc,.ch,.sw2,.swt'))hap(0)},true);
+let bsAt=0,MT=null,slp=0,slpE=0,slpAt=0,dq=null,lpT,lpX,lpY,LIB='likes',PL=null,PLS=[];
+const openBS=(h,html)=>{bsAt=Date.now();bsh.textContent=h;bsl.innerHTML=html;document.body.classList.add('bo')},
+closeBS=()=>document.body.classList.remove('bo'),
+mi=(k,ic,tx,on)=>'<button class="mi'+(on?' on':'')+'" data-a="'+k+'"><svg><use href="#i-'+ic+'"/></svg>'+tx+'</button>';
+function trackMenu(t){if(!t)return;MT=t;hap(2);
+ openBS(t.title,mi('nx','next','Играть следующим')+mi('qa','q','Добавить в очередь')+mi('fv','heart',isFav(t)?'Убрать из избранного':'В избранное',isFav(t))+mi('dl','dl','Скачать')+mi('sh','sh','Поделиться')+mi('op','ext','Открыть в VK'))}
+function queue(){if(!Q.length){toast('Очередь пуста');return}
+ openBS('Очередь · '+Q.length,Q.map((t,i)=>'<div class="qr'+(i==I?' on':'')+'" data-q="'+i+'"><div class="cv '+shp(t)+'" style="--h:'+hh(t)+'">'+cvIn(t)+'</div><div class="tx"><b>'+esc(t.title)+'</b><span>'+esc(t.artist)+'</span></div><button class="ib dh" aria-label="Переместить"><svg><use href="#i-dh"/></svg></button></div>').join(''));
+ const c=bsl.querySelector('.qr.on');if(c)c.scrollIntoView({block:'center'})}
+function sleepSheet(){const left=slpAt?Math.ceil((slpAt-Date.now())/6e4):0;
+ openBS('Таймер сна'+(left?' · осталось '+left+' мин':slpE?' · до конца трека':''),[15,30,45,60].map(m=>mi('s'+m,'zz',m+' минут')).join('')+mi('se','zz','До конца трека')+(zb.classList.contains('on')?mi('s0','zz','Выключить таймер'):''))}
+function slpSet(m){clearTimeout(slp);slpE=0;slpAt=0;
+ if(m>0){slpAt=Date.now()+m*6e4;slp=setTimeout(slpFire,m*6e4)}else if(m<0)slpE=1;
+ zb.classList.toggle('on',m!=0);hap(3);toast(m>0?'Остановлю через '+m+' мин':m<0?'Остановлю после этого трека':'Таймер сна выключен')}
+async function slpFire(){slpAt=0;zb.classList.remove('on');
+ for(let v=1;v>0;v-=.05){au.volume=Math.max(0,v);await new Promise(r=>setTimeout(r,100))}
+ au.pause();au.volume=1;toast('Таймер сна: музыка остановлена')}
+bsl.onclick=async e=>{
+ const r=e.target.closest('.qr');if(r&&!e.target.closest('.dh')){play(+r.dataset.q);closeBS();return}
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,t=MT;closeBS();
+ if(/^s\d+$/.test(a))return slpSet(+a.slice(1));
+ if(a=='se')return slpSet(-1);
+ if(!t)return;
+ if(a=='nx'){if(Q.length){Q.splice(I+1,0,t);toast('Сыграет следующим')}else play(0,[t])}
+ else if(a=='qa'){if(Q.length){Q.push(t);toast('Добавлено в очередь')}else play(0,[t])}
+ else if(a=='fv')toggleFav(t);
+ else if(a=='dl')dl(t);
+ else if(a=='op')window.open(t.link,'_blank');
+ else if(a=='sh'){try{if(navigator.share)await navigator.share({title:t.title,url:t.link});else{await navigator.clipboard.writeText(t.link);toast('Ссылка скопирована')}}catch(x){}}};
+// очередь: перетаскивание за ручку
+bsl.addEventListener('pointerdown',e=>{const h=e.target.closest('.dh');if(!h)return;const row=h.closest('.qr'),rows=[...bsl.querySelectorAll('.qr')],f=rows.indexOf(row);
+ dq={row,rows,from:f,to:f,y:e.clientY,h:row.offsetHeight};row.classList.add('dg');h.setPointerCapture(e.pointerId);hap(1)});
+bsl.addEventListener('pointermove',e=>{if(!dq)return;const{rows,from,h}=dq,dy=e.clientY-dq.y,to=Math.max(0,Math.min(rows.length-1,from+Math.round(dy/h)));
+ dq.row.style.transform='translateY('+dy+'px)';if(to!=dq.to){dq.to=to;hap(0)}
+ rows.forEach((r,j)=>{if(j!=from)r.style.transform=from<to&&j>from&&j<=to?'translateY('+-h+'px)':from>to&&j<from&&j>=to?'translateY('+h+'px)':''})});
+const dqEnd=()=>{if(!dq)return;const{from,to}=dq,st=bsl.scrollTop;dq=null;
+ if(from!=to){const cur=Q[I],[x]=Q.splice(from,1);Q.splice(to,0,x);I=cur?Q.indexOf(cur):I}
+ queue();bsl.scrollTop=st};
+bsl.addEventListener('pointerup',dqEnd);bsl.addEventListener('pointercancel',dqEnd);
+qb.onclick=queue;zb.onclick=sleepSheet;mb.onclick=()=>trackMenu(Q[I]);
+// долгое нажатие на трек
+lst.addEventListener('pointerdown',e=>{const el=e.target.closest('.it[data-i],.cd');if(!el)return;lpX=e.clientX;lpY=e.clientY;clearTimeout(lpT);
+ lpT=setTimeout(()=>{sw=1;trackMenu(el.classList.contains('cd')?SEC[+el.dataset.s].a[+el.dataset.i]:L[+el.dataset.i])},480)});
+['pointermove','pointerup','pointercancel'].forEach(n=>lst.addEventListener(n,e=>{if(n!='pointermove'||Math.hypot(e.clientX-lpX,e.clientY-lpY)>10)clearTimeout(lpT)}));
+lst.addEventListener('contextmenu',e=>e.preventDefault());
+// библиотека: лайки / плейлисты / история прослушиваний из аккаунта
+lbc.innerHTML=[['likes','Лайки'],['pl','Плейлисты'],['hist','История']].map(([k,n])=>'<button class="fc'+(k=='likes'?' on':'')+'" data-l="'+k+'">'+n+'</button>').join('');
+lbc.onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;LIB=b.dataset.l;PL=null;ttl.textContent='Библиотека';[...lbc.children].forEach(c=>c.classList.toggle('on',c==b));view()};
+async function hydr(ts){ts=ts.filter(Boolean);const need=ts.filter(t=>!t.media).map(t=>t.id),m={};
+ for(let i=0;i<need.length;i+=30)try{const r=await api('/tracks',{ids:need.slice(i,i+30).join(',')});(Array.isArray(r)?r:r.collection||[]).forEach(x=>m[x.id]=x)}catch(e){}
+ return uniq(ts.map(t=>t.media?t:m[t.id]).filter(okT).map(norm))}
+const normPl=p=>({id:p.id,title:p.title||'',art:(p.artwork_url||(p.tracks&&p.tracks[0]&&p.tracks[0].artwork_url)||(p.user&&p.user.avatar_url)||'').replace('-large','-t500x500'),n:p.track_count||0,by:p.user?p.user.username:''}),
+plRow=(p,i)=>'<div class="it" style="--i:'+Math.min(i,12)+'" data-pl="'+i+'"><div class="rw"><div class="cv s-squircle" style="--h:'+hue(p.title)+'">'+cvIn(p)+'</div><div class="tx"><b>'+esc(p.title)+'</b><span>'+p.n+' треков · '+esc(p.by)+'</span></div></div></div>';
+async function libView(id){
+ if(!C.tok||!C.me)return draw([],'Войди в аккаунт VK в настройках');
+ lst.innerHTML='<div class="ld s-cookie"></div>';const ok=()=>id==rq&&tab=='fav';
+ try{
+  if(LIB=='hist'){const r=await api('/me/play-history/tracks',{limit:60}),a=await hydr((r.collection||[]).map(x=>x.track||{id:x.track_id}));if(ok())draw(a,'История пока пуста')}
+  else if(PL){const r=await api('/playlists/'+PL.id,{}),a=await hydr(r.tracks||[]);if(ok())draw(a,'В плейлисте нет доступных треков')}
+  else{const[a,b]=await Promise.all([api('/users/'+C.me.id+'/playlists_without_albums',{limit:50}).then(r=>r.collection||[]).catch(()=>[]),api('/users/'+C.me.id+'/playlist_likes',{limit:50}).then(r=>(r.collection||[]).map(x=>x.playlist)).catch(()=>[])]);
+   PLS=uniq(a.concat(b).filter(Boolean)).map(normPl);if(ok()){L=[];lst.innerHTML=PLS.length?PLS.map(plRow).join(''):'<p class="em">Плейлистов нет</p>'}}
+ }catch(e){if(ok())lst.innerHTML='<p class="em">'+esc(e.message)+'</p>'}}
+mdr.hidden=SYSH==null;
+apply();accUI();go('top');if(C.tok&&C.me)syncLikes(1);
+
+// обложка плавно вырастает при открытии
+const mc=mini.onclick;mini.onclick=e=>{const was=sw;mc(e);if(!was&&!e.target.closest('button'))cw.animate([{scale:.6},{scale:1}],{duration:450,easing:'cubic-bezier(.2,0,0,1)'})};
+// морфинг загрузки и анимация названия
+const pl0=play;let seq=0;play=async(i,a)=>{const k=++seq;document.body.classList.add('buf');const p=pl0(i,a);ft.classList.remove('vf');void ft.offsetWidth;ft.classList.add('vf');try{await p}finally{if(k==seq)document.body.classList.remove('buf')}};
+window.backP=p=>{if(!full.classList.contains('open'))return;full.style.transition=p?'none':'';full.style.transform=p?`translateY(${p*12}%) scale(${1-p*.1})`:''};
+
+// текст по слогам: тайминги LyricsPlus, иначе примерная разбивка строк LRCLIB
+const SYL=/[^аеёиоуыэюяaeiouy\s]*[аеёиоуыэюяaeiouy]+(?:[^аеёиоуыэюяaeiouy\s]+(?=\s|$))?\s*|\S+\s*/gi,
+synth=(x,i,a)=>{if(x.w)return;const p=x.s.match(SYL)||[x.s],len=p.join('').length,all=Math.min((a[i+1]?a[i+1].t:x.t+4)-x.t,p.length*.42)||1;let t=x.t;x.w=p.map(s=>{const d=all*s.length/len,o={t,d,s};t+=d;return o})},
+lf0=lyFetch;
+lyFetch=async t=>{if(LY[t.id]!==undefined)return LY[t.id];const{a,n}=lyQ(t);
+ if(a&&n)for(const h of['lyricsplus.binimum.org','lyricsplus.atomix.one','lyricsplus.prjktla.workers.dev']){
+  try{const j=await Promise.race([jget('https://'+h+'/v2/lyrics/get?title='+enc(n)+'&artist='+enc(a)+'&duration='+Math.round(t.dur)),new Promise((_,no)=>setTimeout(no,5000))]);
+   const sync=(j.lyrics||[]).filter(l=>l.text).map(l=>({t:l.time/1000,s:l.text,w:l.syllabus&&l.syllabus.some(y=>y.duration)?l.syllabus.map(y=>({t:y.time/1000,d:y.duration/1000,s:y.text})):null}));
+   if(!sync.length||!sync.some(l=>l.t))continue;sync.forEach(synth);return LY[t.id]={sync,plain:'',src:'LyricsPlus'}}catch(e){}}
+ const r=await lf0(t);if(r&&r.sync)r.sync.forEach(synth);return r};
+(function fill(){requestAnimationFrame(fill);if(!lyo||!lyT||!full.classList.contains('open'))return;lyTick();
+ const c=au.currentTime;ly.querySelectorAll('p.on span').forEach(e=>e.style.setProperty('--f',Math.min(100,Math.max(0,(c-e.dataset.s)/(e.dataset.d||.01)*100))+'%'))})();
+
+// свой воркер: запросы и потоки VK идут через него
+function px(u){const w=localStorage.getItem('wk');if(!w||!/^https:\/\/[^/?#]*(soundcloud\.com|sndcdn\.com|soundcloud\.cloud)\//.test(u))return u;
+ const e=encodeURIComponent(u);return w.includes('{url}')?w.replace('{url}',e):w+(w.includes('?')?'&':'?')+'url='+e}
+const f0=window.fetch.bind(window);window.fetch=(u,o)=>f0(typeof u=='string'?px(u):u,o);
+wki.value=localStorage.getItem('wk')||'';
+wki.onchange=()=>{const v=wki.value.trim();if(v&&!v.startsWith('https://'))return toast('Нужен адрес с https://');localStorage.setItem('wk',v);toast('Сохранено')};
+
+// фон: фигуры, пятна или свои обои
+if(!C.bg)C.bg='off';
+const mkbg=()=>{const d=document.createElement('div');d.className='bgx';d.innerHTML='<i class="s-cookie"></i><i class="s-clover"></i><i class="s-sunny"></i>';return d};
+document.body.append(mkbg());full.prepend(mkbg());
+const bgUI=()=>{document.body.dataset.bg=C.bg;const p=localStorage.getItem('bgimg');if(p)document.body.style.setProperty('--img','url('+p+')')};bgUI();
+const bgf=Object.assign(document.createElement('input'),{type:'file',accept:'image/*'});
+bgf.onchange=()=>{const f=bgf.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);
+ try{localStorage.setItem('bgimg',c.toDataURL('image/jpeg',.8));bgUI()}catch(e){toast('Не удалось сохранить фото')}};im.src=URL.createObjectURL(f);bgf.value=''};
+cfg.addEventListener('click',e=>{const b=e.target.closest('[data-k="bg"]');if(!b)return;bgUI();if(b.dataset.v=='pic')bgf.click()});
+au.addEventListener('play',()=>document.body.classList.add('pl-on'));au.addEventListener('pause',()=>document.body.classList.remove('pl-on'));
+
+// VK: вход на сайте VK, токен из веб-сессии (пароль приложение не читает)
+const post=async(url,data)=>{const r=await nh('post',{url,data:new URLSearchParams(data).toString(),headers:{'Content-Type':'application/x-www-form-urlencoded',Origin:'https://vk.ru',Referer:'https://vk.ru/','User-Agent':navigator.userAgent}});return typeof r.data=='string'?JSON.parse(r.data):r.data};
+async function webToken(){const r=await post('https://login.vk.ru/?act=web_token',{version:1,app_id:6287487});if(!r.data||!r.data.access_token)throw Error('Войди в VK');C.tok=r.data.access_token;C.exp=r.data.expires;C.uid=r.data.user_id;save()}
+async function vk(m,o){if(!C.tok||C.exp*1000<Date.now()+60000)await webToken();const r=await post('https://api.vk.ru/method/'+m+'?v=5.275&client_id=6287487',{...o,access_token:C.tok});if(r.error){if(r.error.error_code==5)C.exp=0;throw Error('VK: '+r.error.error_msg)}return r.response}
+const conv=a=>{const hls=/m3u8/.test(a.url),img=a.album&&a.album.thumb&&a.album.thumb.photo_600;return{id:a.id,kind:'track',title:a.title,duration:a.duration*1000,user:{username:a.artist},artwork_url:img||'',policy:a.url?'ALLOW':'BLOCK',downloadable:false,full:a.owner_id+'_'+a.id,media:{transcodings:[{url:a.url,format:{protocol:hls?'hls':'progressive',mime_type:hls?'video/mp2t':'audio/mpeg'}}]}}};
+cid=async()=>'vk';
+streamUrl=async(t,tc)=>tc.url;
+api=async(p,o)=>{const path=p.split('?')[0],q=(o&&o.q)||new URLSearchParams(p.split('?')[1]).get('q');
+ if(path=='/me'){const u=(await vk('users.get',{fields:'photo_200'}))[0];return{id:u.id,username:u.first_name+' '+u.last_name,avatar_url:u.photo_200}}
+ if(path=='/tracks'||path.startsWith('/playlists/'))return path=='/tracks'?[]:{tracks:[]};
+ let r;if(path=='/search/tracks')r=await vk('audio.search',{q:q||'',count:50});
+ else if(path.startsWith('/users/'))r=await vk('audio.get',{count:200});
+ else if(path=='/charts')r=await vk('audio.getPopular',{count:50});
+ else if(path.includes('play-history'))r={items:[]};
+ else r=await vk('audio.getRecommendations',{count:50});
+ return{collection:(r.items||r).map(conv).map(t=>({...t,track:t}))}};
+const vkLogin=()=>{if(!window.cordova||!cordova.InAppBrowser)return toast('Вход работает только в APK');const w=cordova.InAppBrowser.open('https://m.vk.ru/','_blank','location=yes');let done=0;
+ w.addEventListener('loadstop',async()=>{if(done)return;try{await webToken();done=1;w.close();location.reload()}catch(e){}})};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.textContent.trim()=='Войти'){e.stopImmediatePropagation();e.preventDefault();vkLogin()}},true);
+for(const e of document.querySelectorAll('.cidr'))e.style.display='none',e.previousElementSibling.style.display='none';
+</script></body></html>
