@@ -507,7 +507,7 @@ function toggleFav(t){if(!t)return;const i=F.findIndex(f=>f.id==t.id);i<0?F.unsh
 let SY=JSON.parse(localStorage.ks||'[]'),syncing=0;
 const saveF=()=>{localStorage.kf=JSON.stringify(F);localStorage.ks=JSON.stringify(SY)},
 hrefApi=async u=>{for(let n=0;n<2;n++){const r=await fetch(u+(u.includes('?')?'&':'?')+'client_id='+await cid(n),{headers:hdr()});if(r.ok)return r.json();if(r.status!=401&&r.status!=403)break}throw Error('VK не ответил')},
-likeReq=async(t,on)=>{try{return(await fetch(API+'/users/'+C.me.id+'/track_likes/'+t.id+'?client_id='+await cid(),{method:on?'PUT':'DELETE',headers:hdr()})).ok}catch(e){return false}};
+likeReq=(t,on)=>vkLike(t,on).catch(e=>{toast(e.message);return false});
 async function syncLikes(quiet){
  if(!C.sy||!C.tok||!C.me||syncing)return;syncing=1;
  try{
@@ -798,6 +798,34 @@ async function libView(id){
    PLS=uniq(a.concat(b).filter(Boolean)).map(normPl);if(ok()){L=[];lst.innerHTML=PLS.length?PLS.map(plRow).join(''):'<p class="em">Плейлистов нет</p>'}}
  }catch(e){if(ok())lst.innerHTML='<p class="em">'+esc(e.message)+'</p>'}}
 mdr.hidden=SYSH==null;
+// VK: вход на сайте VK, токен из веб-сессии (пароль приложение не читает)
+const post=async(url,data)=>{const r=await nh('post',{url,data:new URLSearchParams(data).toString(),headers:{'Content-Type':'application/x-www-form-urlencoded',Origin:'https://vk.ru',Referer:'https://vk.ru/','User-Agent':navigator.userAgent}});return typeof r.data=='string'?JSON.parse(r.data):r.data};
+async function webToken(){const r=await post('https://login.vk.ru/?act=web_token',{version:1,app_id:6287487});if(!r.data||!r.data.access_token)throw Error('Войди в VK');C.tok=r.data.access_token;C.exp=r.data.expires;C.uid=r.data.user_id;save()}
+async function vk(m,o){if(!C.tok||C.exp*1000<Date.now()+60000)await webToken();const r=await post('https://api.vk.ru/method/'+m+'?v=5.275&client_id=6287487',{...o,access_token:C.tok});if(r.error){if(r.error.error_code==5)C.exp=0;throw Error('VK: '+r.error.error_msg)}return r.response}
+const ls=k=>JSON.parse(localStorage.getItem(k)||'{}'),put=(k,v)=>localStorage.setItem(k,JSON.stringify(v)),O=ls('vko'),M=ls('vkm');// владельцы треков и id добавленных копий
+const conv=t=>{const hls=/m3u8/.test(t.url),id=M[t.id]||t.id;if(id==t.id)O[id]=t.owner_id;return{id,type:'track',kind:'track',title:t.title,duration:t.duration*1000,user:{username:t.artist},artwork_url:(t.album&&t.album.thumb&&t.album.thumb.photo_600)||'',policy:t.url?'ALLOW':'BLOCK',downloadable:false,media:{transcodings:[{url:t.url,format:{protocol:hls?'hls':'progressive',mime_type:hls?'video/mp2t':'audio/mpeg'}}]}}};
+async function vkLike(t,on){const z=Object.keys(M).find(k=>M[k]==t.id);
+ if(on){if(!O[t.id])return false;M[await vk('audio.add',{audio_id:t.id,owner_id:O[t.id]})]=t.id}
+ else{await vk('audio.delete',{audio_id:z||t.id,owner_id:C.uid});delete M[z]}
+ put('vkm',M);return true}
+cid=async()=>'vk';
+streamUrl=async(t,tc)=>tc.url;
+api=async(p,o={})=>{const path=p.split('?')[0],n=o.limit||30,g=(o.genre||'').split(':').pop(),gq=!g||/all/.test(g)?'':g=='hiphoprap'?'рэп':g,
+ list=r=>{const c=(r.items||r).map(conv).map(t=>({...t,track:t}));put('vko',O);return{collection:c}},find=q=>vk('audio.search',{q,sort:2,count:n});
+ if(path=='/me'){const u=(await vk('users.get',{fields:'photo_200'}))[0];return{id:u.id,username:u.first_name+' '+u.last_name,avatar_url:u.photo_200}}
+ if(path=='/tracks')return[];if(path.startsWith('/playlists/'))return{tracks:[]};
+ if(path.endsWith('/track_likes'))return list(await vk('audio.get',{count:1000}));
+ if(path.startsWith('/users/')||path.includes('play-history'))return{collection:[]};
+ if(path=='/search/tracks')return list(await vk('audio.search',{q:o.q||'',count:50}));
+ if(path=='/charts')return list(await(o.kind=='top'?find(gq||'хиты'):gq?find(gq+' новинки'):vk('audio.getPopular',{count:n}).catch(()=>find('новинки'))));
+ return list(await vk('audio.getRecommendations',{count:n}).catch(()=>vk('audio.get',{count:n})))};
+const setMe=async()=>{const m=await api('/me');C.me={id:m.id,name:m.username,av:m.avatar_url};save()};
+if(C.tok&&!C.me)setMe().then(()=>{accUI();syncLikes(1)}).catch(()=>{});
+const vkLogin=()=>{if(!window.cordova||!cordova.InAppBrowser)return toast('Вход работает только в APK');const w=cordova.InAppBrowser.open('https://m.vk.ru/','_blank','location=yes');let done=0;
+ w.addEventListener('loadstop',async()=>{if(done)return;try{await webToken();done=1;w.close();await setMe().catch(()=>{});location.reload()}catch(e){}})};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.textContent.trim()=='Войти'){e.stopImmediatePropagation();e.preventDefault();vkLogin()}},true);
+for(const e of document.querySelectorAll('.cidr'))e.style.display='none',e.previousElementSibling.style.display='none';
+
 apply();accUI();go('top');if(C.tok&&C.me)syncLikes(1);
 
 // обложка плавно вырастает при открытии
@@ -837,24 +865,4 @@ bgf.onchange=()=>{const f=bgf.files[0];if(!f)return;const im=new Image();im.onlo
 cfg.addEventListener('click',e=>{const b=e.target.closest('[data-k="bg"]');if(!b)return;bgUI();if(b.dataset.v=='pic')bgf.click()});
 au.addEventListener('play',()=>document.body.classList.add('pl-on'));au.addEventListener('pause',()=>document.body.classList.remove('pl-on'));
 
-// VK: вход на сайте VK, токен из веб-сессии (пароль приложение не читает)
-const post=async(url,data)=>{const r=await nh('post',{url,data:new URLSearchParams(data).toString(),headers:{'Content-Type':'application/x-www-form-urlencoded',Origin:'https://vk.ru',Referer:'https://vk.ru/','User-Agent':navigator.userAgent}});return typeof r.data=='string'?JSON.parse(r.data):r.data};
-async function webToken(){const r=await post('https://login.vk.ru/?act=web_token',{version:1,app_id:6287487});if(!r.data||!r.data.access_token)throw Error('Войди в VK');C.tok=r.data.access_token;C.exp=r.data.expires;C.uid=r.data.user_id;save()}
-async function vk(m,o){if(!C.tok||C.exp*1000<Date.now()+60000)await webToken();const r=await post('https://api.vk.ru/method/'+m+'?v=5.275&client_id=6287487',{...o,access_token:C.tok});if(r.error){if(r.error.error_code==5)C.exp=0;throw Error('VK: '+r.error.error_msg)}return r.response}
-const conv=a=>{const hls=/m3u8/.test(a.url),img=a.album&&a.album.thumb&&a.album.thumb.photo_600;return{id:a.id,kind:'track',title:a.title,duration:a.duration*1000,user:{username:a.artist},artwork_url:img||'',policy:a.url?'ALLOW':'BLOCK',downloadable:false,full:a.owner_id+'_'+a.id,media:{transcodings:[{url:a.url,format:{protocol:hls?'hls':'progressive',mime_type:hls?'video/mp2t':'audio/mpeg'}}]}}};
-cid=async()=>'vk';
-streamUrl=async(t,tc)=>tc.url;
-api=async(p,o)=>{const path=p.split('?')[0],q=(o&&o.q)||new URLSearchParams(p.split('?')[1]).get('q');
- if(path=='/me'){const u=(await vk('users.get',{fields:'photo_200'}))[0];return{id:u.id,username:u.first_name+' '+u.last_name,avatar_url:u.photo_200}}
- if(path=='/tracks'||path.startsWith('/playlists/'))return path=='/tracks'?[]:{tracks:[]};
- let r;if(path=='/search/tracks')r=await vk('audio.search',{q:q||'',count:50});
- else if(path.startsWith('/users/'))r=await vk('audio.get',{count:200});
- else if(path=='/charts')r=await vk('audio.getPopular',{count:50});
- else if(path.includes('play-history'))r={items:[]};
- else r=await vk('audio.getRecommendations',{count:50});
- return{collection:(r.items||r).map(conv).map(t=>({...t,track:t}))}};
-const vkLogin=()=>{if(!window.cordova||!cordova.InAppBrowser)return toast('Вход работает только в APK');const w=cordova.InAppBrowser.open('https://m.vk.ru/','_blank','location=yes');let done=0;
- w.addEventListener('loadstop',async()=>{if(done)return;try{await webToken();done=1;w.close();location.reload()}catch(e){}})};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.textContent.trim()=='Войти'){e.stopImmediatePropagation();e.preventDefault();vkLogin()}},true);
-for(const e of document.querySelectorAll('.cidr'))e.style.display='none',e.previousElementSibling.style.display='none';
 </script></body></html>
