@@ -263,6 +263,8 @@ body,h1,#full h2{font-family:RF,Roboto,sans-serif}
 <p class="lb">Язык</p><div class="seg"><button data-k="lg" data-v="auto">Авто</button><button data-k="lg" data-v="ru">Русский</button><button data-k="lg" data-v="en">English</button></div>
 <p class="lb">client_id VK</p><div class="cidr"><input id="cidi" placeholder="определится сам"><button class="tb" id="cidb">Обновить</button></div>
 <p class="lb">Свой воркер (прокси)</p><div class="cidr"><input id="wki" placeholder="https://имя.workers.dev"></div><p class="dg">Только свой: он видит запросы и токен входа.</p>
+<div class="row"><span>Перенос треков</span><button class="tb" id="impb">Открыть</button></div>
+<div class="row"><span>Папка загрузок</span><button class="tb" id="dirb">Изменить</button></div>
 <div class="row"><span>Диагностика звука</span><button class="tb" id="dgb">Проверить</button></div><pre class="dg" id="dg"></pre>
 <p class="fn">Треки и обложки принадлежат VK и авторам. Скачать можно только то, что автор разрешил.</p></div>
 <div id="bs"><h3 id="bsh"></h3><div id="bsl"></div></div>
@@ -884,6 +886,44 @@ async function grab(url){
   return new Uint8Array(await crypto.subtle.decrypt({name:'AES-CBC',iv},await k,d))};
  for(let i=0;i<seg.length;i+=4)out.push(...await Promise.all(seg.slice(i,i+4).map(one)));
  return demux(out)}
+function DD(){return localStorage.getItem('dldir')||'Documents/MD3VKPlayer'}
+dirb.onclick=()=>{const v=prompt('Папка внутри Music, Download или Documents',DD());if(v==null)return;const p=v.trim().replace(/^\/+|\/+$/g,'');
+ if(!/^(Music|Download|Documents)(\/[^\\\/:*?"<>|.][^\\\/:*?"<>|]*)*$/.test(p))return toast('Путь должен начинаться с Music, Download или Documents');localStorage.setItem('dldir',p);toast('Папка: '+p)};
+
+// перенос треков: ссылка на плейлист, список или CSV
+const nz=s=>String(s).toLowerCase().replace(/ё/g,'е').replace(/\(.*?\)|\[.*?\]|\bfeat\b.*/g,'').replace(/[^\p{L}\p{N}]+/gu,'');
+async function impList(text){const t=text.trim();let m;
+ const get=async url=>{const r=await nh('get',{url,headers:nHdr(),responseType:'text'});if(r.status>=400)throw Error('http '+r.status);return r.data},
+ json=async u=>{const d=await get(u);return typeof d=='string'?JSON.parse(d):d};
+ if(m=t.match(/music\.yandex\.\w+\/(?:users\/([^/]+)\/playlists\/(\d+)|playlists\/([\w.-]+))/)){const r=(await json('https://api.music.yandex.net/'+(m[3]?'playlist/'+m[3]:'users/'+m[1]+'/playlists/'+m[2]))).result;
+  return r.tracks.map(x=>x.track||x).filter(x=>x.title).map(x=>({a:(x.artists||[]).map(a=>a.name).join(', '),n:x.title,d:x.durationMs/1000}))}
+ if(m=t.match(/deezer\.com\/(?:\w+\/)?playlist\/(\d+)/))return(await json('https://api.deezer.com/playlist/'+m[1]+'/tracks?limit=2000')).data.map(x=>({a:x.artist.name,n:x.title,d:x.duration}));
+ if(m=t.match(/spotify\.com\/(?:intl-\w+\/)?(playlist|album)\/(\w+)/)){const h=await get('https://open.spotify.com/embed/'+m[1]+'/'+m[2]);
+  return JSON.parse(h.match(/__NEXT_DATA__[^>]*>(.*?)<\/script>/s)[1]).props.pageProps.state.data.entity.trackList.map(x=>({a:x.subtitle,n:x.title,d:x.duration/1000}))}
+ if(/^https?:/.test(t))throw Error('ссылка не поддерживается, вставьте список или файл');
+ const L=t.split(/\r?\n/).filter(l=>l.trim()),d=L[0]&&L[0].includes(';')?';':',',
+ cells=l=>(l.match(new RegExp('("(?:[^"]|"")*"|[^'+d+']*)('+d+'|$)','g'))||[]).map(c=>c.replace(new RegExp(d+'$'),'').replace(/^"|"$/g,'').replace(/""/g,'"')),
+ H=cells(L[0]||''),ni=H.findIndex(h=>/^(track ?name|title|название)$/i.test(h.trim())),ai=H.findIndex(h=>/^(artist|исполнитель)/i.test(h.trim()));
+ if(ni>=0&&ai>=0)return L.slice(1).map(cells).map(c=>({a:c[ai]||'',n:c[ni]||''}));
+ return L.map(l=>{const p=l.split(/\s+[-–—]\s+/);return p[1]?{a:p[0],n:p.slice(1).join(' - ')}:{a:'',n:l}})}
+async function impFind(x){const r=await vk('audio.search',{q:x.a+' '+x.n,count:15}),n=nz(x.n),a=nz(x.a.split(/,|&/)[0]);
+ return r.items.find(t=>{const tn=nz(t.title),ta=nz(t.artist);return(tn==n||!a&&ta+tn==n)&&(!a||ta.includes(a)||a.includes(ta))&&(!x.d||Math.abs(t.duration-x.d)<8)})}
+const dlg=document.createElement('dialog');dlg.style.cssText='width:88vw;border:0;border-radius:28px;padding:20px;background:#211f26;color:#e6e0e9';
+dlg.innerHTML='<h3>Перенос треков</h3><p>Ссылка на плейлист (Яндекс Музыка, Spotify, Deezer), список «Исполнитель - Название» или файл CSV/TXT.</p><textarea rows="6" style="width:100%"></textarea><input type="file" accept=".csv,.txt,text/*"><p></p><button class="tb">Перенести</button> <button class="tb">Закрыть</button>';
+document.body.append(dlg);
+const impT=dlg.querySelector('textarea'),impF=dlg.querySelector('input'),impO=dlg.querySelectorAll('p')[1],[impGo,impX]=dlg.querySelectorAll('button');
+let impRun=0,impStop=0;
+impb.onclick=()=>dlg.showModal();impX.onclick=()=>{impStop=1;dlg.close()};
+impF.onchange=async()=>{if(impF.files[0])impT.value=await impF.files[0].text()};
+impGo.onclick=async()=>{if(impRun||!impT.value.trim())return;impRun=1;impStop=0;const miss=[];let added=0;
+ try{impO.textContent='Читаю список…';const list=await impList(impT.value);
+  await vk('users.get',{});const have=new Set((await vk('audio.get',{owner_id:C.uid,count:6000})).items.map(t=>nz(t.artist)+'|'+nz(t.title)));
+  for(let i=list.length;i--&&!impStop;){const x=list[i],t=await impFind(x);
+   if(!t)miss.push(x.a?x.a+' - '+x.n:x.n);else{const k=nz(t.artist)+'|'+nz(t.title);if(!have.has(k)){await vk('audio.add',{audio_id:t.id,owner_id:t.owner_id});have.add(k);added++}}
+   impO.textContent=(list.length-i)+' из '+list.length+', добавлено '+added+', не найдено '+miss.length;await new Promise(r=>setTimeout(r,800))}
+  impO.textContent+='. Готово.'}
+ catch(e){impO.textContent='Остановлено: '+e.message+'. Добавлено '+added+'. Повторный запуск не создаст дубли.'}
+ if(miss.length){impT.value=miss.join('\n');impO.textContent+=' Ненайденные — в поле выше.'}impRun=0};
 function demux(parts){const out=[];let pid=-1;
  for(const d of parts){if(d[0]!=0x47){out.push(d);continue}
   for(let p=0;p+188<=d.length;p+=188){const id=(d[p+1]&31)<<8|d[p+2],af=d[p+3]>>4&3;if(!(af&1))continue;
@@ -897,8 +937,8 @@ dl=async t=>{if(!t)return;if(!NH_OK())return toast('Скачивание раб�
   const parts=await grab(u),f=parts[0];if(!f)throw Error('пустой файл');
   const data=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(new Blob(parts))});
   const name=(t.artist+' - '+t.title).replace(/[\\/:*?"<>|\n]/g,'_').slice(0,120)+(f[0]==255&&(f[1]&0xF6)==0xF0?'.aac':'.mp3');
-  await CAP().nativePromise('Filesystem','writeFile',{path:'MD3VKPlayer/'+name,data,directory:'DOCUMENTS',recursive:true});
-  toast('Сохранено в Documents/MD3VKPlayer')}
+  await CAP().nativePromise('Filesystem','writeFile',{path:DD()+'/'+name,data,directory:'EXTERNAL_STORAGE',recursive:true});
+  toast('Сохранено в '+DD())}
  catch(e){console.warn('[download]',e);toast('Не удалось скачать: '+e.message)}finally{busy=0}};
 (function fill(){requestAnimationFrame(fill);if(!lyo||!lyT||!full.classList.contains('open'))return;lyTick();
  const c=au.currentTime;ly.querySelectorAll('p.on span').forEach(e=>e.style.setProperty('--f',Math.min(100,Math.max(0,(c-e.dataset.s)/(e.dataset.d||.01)*100))+'%'))})();
