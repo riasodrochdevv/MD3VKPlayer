@@ -65,7 +65,7 @@ jobs:
         run: |
           set -euxo pipefail
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @jofr/capacitor-media-session@^4 cordova-plugin-inappbrowser@6 hls.js@1 esbuild @fontsource-variable/roboto-flex
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @jofr/capacitor-media-session@^4 cordova-plugin-inappbrowser@6 @capacitor/filesystem@6 hls.js@1 esbuild @fontsource-variable/roboto-flex
 
           npx esbuild media-session-bridge.js --bundle --platform=browser --format=iife --target=es2020 --outfile=www/media-session-bridge.js
           test -s www/media-session-bridge.js
@@ -224,6 +224,8 @@ jobs:
 
           permissions = [
               'android.permission.POST_NOTIFICATIONS',
+              'android.permission.READ_EXTERNAL_STORAGE',
+              'android.permission.WRITE_EXTERNAL_STORAGE',
               'android.permission.FOREGROUND_SERVICE',
               'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
           ]
@@ -241,6 +243,8 @@ jobs:
           application.set(f'{{{android_ns}}}enableOnBackInvokedCallback', 'true')
           application.set(f'{{{android_ns}}}icon', '@mipmap/ic_launcher')
           application.set(f'{{{android_ns}}}roundIcon', '@mipmap/ic_launcher')
+
+          application.set(f'{{{android_ns}}}requestLegacyExternalStorage', 'true')
 
           tree.write(manifest, encoding='utf-8', xml_declaration=True)
           # Fail immediately if the resulting manifest is not valid XML.
